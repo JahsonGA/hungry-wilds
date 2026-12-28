@@ -8,6 +8,8 @@ Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge
 - **Predators** attack farm animals and players, and notice players carrying food from farther away.
 - **Safe:** pets, babies, and animals on a lead or with a name tag don't raid. Pets and named animals aren't hunted.
 
+Works with animals from Naturalist, Alex's Mobs, Let's Do Wilder Nature and Meadow, Critters n' Crawlers, Environmental, Faunify and Wildlife, as well as the vanilla polar bear, wolf, fox and farm animals. None of these mods is required, and other animals can be added with the tags below.
+
 Only the server, or the player hosting the world, needs the mod.
 
 ## Settings

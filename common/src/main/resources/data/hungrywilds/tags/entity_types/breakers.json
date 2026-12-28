@@ -2,33 +2,28 @@
   "replace": false,
   "values": [
     "minecraft:polar_bear",
-    {
-      "id": "naturalist:bear",
-      "required": false
-    },
-    {
-      "id": "naturalist:boar",
-      "required": false
-    },
-    {
-      "id": "naturalist:moose",
-      "required": false
-    },
-    {
-      "id": "naturalist:lion",
-      "required": false
-    },
-    {
-      "id": "alexsmobs:grizzly_bear",
-      "required": false
-    },
-    {
-      "id": "alexsmobs:moose",
-      "required": false
-    },
-    {
-      "id": "alexsmobs:tiger",
-      "required": false
-    }
+    { "id": "naturalist:bear", "required": false },
+    { "id": "naturalist:black_bear", "required": false },
+    { "id": "naturalist:boar", "required": false },
+    { "id": "naturalist:lion", "required": false },
+    { "id": "naturalist:tiger", "required": false },
+    { "id": "naturalist:elephant", "required": false },
+    { "id": "naturalist:mammoth", "required": false },
+    { "id": "naturalist:rhino", "required": false },
+    { "id": "naturalist:hippo", "required": false },
+    { "id": "alexsmobs:grizzly_bear", "required": false },
+    { "id": "alexsmobs:moose", "required": false },
+    { "id": "alexsmobs:tiger", "required": false },
+    { "id": "alexsmobs:bison", "required": false },
+    { "id": "alexsmobs:elephant", "required": false },
+    { "id": "alexsmobs:rhinoceros", "required": false },
+    { "id": "alexsmobs:gorilla", "required": false },
+    { "id": "wildernature:bison", "required": false },
+    { "id": "wildernature:boar", "required": false },
+    { "id": "cnc:black_bear", "required": false },
+    { "id": "cnc:largepolarbear", "required": false },
+    { "id": "cnc:elk", "required": false },
+    { "id": "cnc:caribou", "required": false },
+    { "id": "wildlife:boar", "required": false }
   ]
 }

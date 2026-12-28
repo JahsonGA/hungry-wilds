@@ -14,6 +14,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -162,6 +163,11 @@ public class FoodRaidGoal extends Goal {
 
     @Override
     public void tick() {
+        // Minecraft only asks canContinueToUse every other tick, but ticks this goal on every one. So after the
+        // last food is gone there can be one more tick with no target, before the goal is stopped
+        if (target == null) {
+            return;
+        }
         raidTicks++;
         if (!isStillThere()) {
             lookForMore();
@@ -209,12 +215,15 @@ public class FoodRaidGoal extends Goal {
     private void walkTo(BlockPos destination) {
         if (--ticksUntilRepath <= 0) {
             ticksUntilRepath = 20;
-            Path path = mob.getNavigation().createPath(destination, 1);
-            if ((path == null || !path.canReach()) && !lastTry) {
+            Path path = findPath(destination);
+            if (path == null) {
+                // The game gives no path at all while an animal is in the air, for example after a jump or a hit.
+                // That says nothing about the way ahead, so try again shortly. The check below ends it if it lasts
+                ticksUntilRepath = 5;
+            } else if (!path.canReach() && !lastTry) {
                 findAnotherWay();
                 return;
-            }
-            if (path != null) {
+            } else {
                 mob.getNavigation().moveTo(path, SPEED);
             }
         }
@@ -229,6 +238,24 @@ public class FoodRaidGoal extends Goal {
                 findAnotherWay();
             }
         }
+    }
+
+    /** A path to a spot right next to the destination, or as close as the animal can get. */
+    private Path findPath(BlockPos destination) {
+        if (barrier == null && target.item() != null) {
+            return mob.getNavigation().createPath(destination, 1); // Food on the ground can be stood on
+        }
+        // The game tracks a wide animal by the block at its low x and z corner. Coming from the west or north, that
+        // corner is still two or more blocks away when the animal's body already touches a door or chest.
+        // Aiming at the shifted positions as well makes every side count as next to the block
+        int width = Mth.floor(mob.getBbWidth() + 1.0F); // The same sum the game's pathfinding uses
+        Set<BlockPos> spots = new HashSet<>();
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < width; z++) {
+                spots.add(destination.offset(-x, 0, -z));
+            }
+        }
+        return mob.getNavigation().createPath(spots, 1);
     }
 
     /** Called when the way is blocked. Picks a door to smash, or makes one last try to get close enough. */

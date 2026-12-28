@@ -8,25 +8,41 @@
     "minecraft:chicken",
     "minecraft:rabbit",
     "minecraft:goat",
-    {
-      "id": "naturalist:deer",
-      "required": false
-    },
-    {
-      "id": "naturalist:duck",
-      "required": false
-    },
-    {
-      "id": "meadow:wooly_cow",
-      "required": false
-    },
-    {
-      "id": "meadow:water_buffalo",
-      "required": false
-    },
-    {
-      "id": "meadow:wooly_sheep",
-      "required": false
-    }
+    { "id": "naturalist:deer", "required": false },
+    { "id": "naturalist:duck", "required": false },
+    { "id": "naturalist:turkey", "required": false },
+    { "id": "naturalist:zebra", "required": false },
+    { "id": "naturalist:ostrich", "required": false },
+    { "id": "naturalist:capybara", "required": false },
+    { "id": "alexsmobs:gazelle", "required": false },
+    { "id": "alexsmobs:emu", "required": false },
+    { "id": "alexsmobs:kangaroo", "required": false },
+    { "id": "wildernature:deer", "required": false },
+    { "id": "wildernature:turkey", "required": false },
+    { "id": "wildernature:minisheep", "required": false },
+    { "id": "meadow:wooly_cow", "required": false },
+    { "id": "meadow:umbra_cow", "required": false },
+    { "id": "meadow:highland_cattle", "required": false },
+    { "id": "meadow:water_buffalo", "required": false },
+    { "id": "meadow:wooly_sheep", "required": false },
+    { "id": "meadow:flecked_sheep", "required": false },
+    { "id": "meadow:fuzzy_sheep", "required": false },
+    { "id": "meadow:horned_sheep", "required": false },
+    { "id": "meadow:inky_sheep", "required": false },
+    { "id": "meadow:long_nosed_sheep", "required": false },
+    { "id": "meadow:patched_sheep", "required": false },
+    { "id": "meadow:rocky_sheep", "required": false },
+    { "id": "cnc:mule_deer", "required": false },
+    { "id": "cnc:white_tailed_deer", "required": false },
+    { "id": "cnc:turkey", "required": false },
+    { "id": "cnc:goose", "required": false },
+    { "id": "cnc:marmot", "required": false },
+    { "id": "environmental:deer", "required": false },
+    { "id": "environmental:reindeer", "required": false },
+    { "id": "environmental:duck", "required": false },
+    { "id": "environmental:yak", "required": false },
+    { "id": "environmental:zebra", "required": false },
+    { "id": "wildlife:deer", "required": false },
+    { "id": "wildlife:capybara", "required": false }
   ]
 }

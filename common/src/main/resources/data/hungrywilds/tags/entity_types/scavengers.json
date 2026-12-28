@@ -3,17 +3,40 @@
   "values": [
     "minecraft:wolf",
     "minecraft:fox",
-    {
-      "id": "alexsmobs:maned_wolf",
-      "required": false
-    },
-    {
-      "id": "alexsmobs:tasmanian_devil",
-      "required": false
-    },
-    {
-      "id": "alexsmobs:snow_leopard",
-      "required": false
-    }
+    { "id": "naturalist:vulture", "required": false },
+    { "id": "naturalist:hedgehog", "required": false },
+    { "id": "naturalist:rat", "required": false },
+    { "id": "alexsmobs:maned_wolf", "required": false },
+    { "id": "alexsmobs:tasmanian_devil", "required": false },
+    { "id": "alexsmobs:snow_leopard", "required": false },
+    { "id": "alexsmobs:raccoon", "required": false },
+    { "id": "alexsmobs:crow", "required": false },
+    { "id": "alexsmobs:seagull", "required": false },
+    { "id": "alexsmobs:skunk", "required": false },
+    { "id": "alexsmobs:capuchin_monkey", "required": false },
+    { "id": "wildernature:raccoon", "required": false },
+    { "id": "wildernature:red_wolf", "required": false },
+    { "id": "wildernature:squirrel", "required": false },
+    { "id": "wildernature:hedgehog", "required": false },
+    { "id": "cnc:coyote", "required": false },
+    { "id": "cnc:greywolf", "required": false },
+    { "id": "cnc:timber_wolf", "required": false },
+    { "id": "cnc:wolverine", "required": false },
+    { "id": "cnc:cougar", "required": false },
+    { "id": "cnc:ringtail", "required": false },
+    { "id": "cnc:skunk", "required": false },
+    { "id": "cnc:mouse", "required": false },
+    { "id": "environmental:tapir", "required": false },
+    { "id": "faunify:fennec", "required": false },
+    { "id": "faunify:opossum", "required": false },
+    { "id": "faunify:ringtailcat", "required": false },
+    { "id": "faunify:weasel", "required": false },
+    { "id": "faunify:hedgehog", "required": false },
+    { "id": "faunify:mouse", "required": false },
+    { "id": "wildlife:badger", "required": false },
+    { "id": "wildlife:ferret", "required": false },
+    { "id": "wildlife:possum", "required": false },
+    { "id": "wildlife:monkey", "required": false },
+    { "id": "wildlife:hedgehog", "required": false }
   ]
 }
