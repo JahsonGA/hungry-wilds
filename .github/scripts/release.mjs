@@ -84,10 +84,13 @@ export const jarName = (props, loader, tag) =>
 export const releaseTitle = (props, tag) =>
   `${props.mod_name.replace(/[^A-Za-z0-9]/g, '')}-${props.minecraft_version}-${tag.slice(1)}`;
 
-/** What another mod's build script uses to find this jar: group:artifact:version. */
+/**
+ * What another mod's build script uses to find this jar: group:artifact:version.
+ * GitHub shows the group and artifact joined by a dot, so this reads as modid.loader-minecraft, close to the jar names.
+ */
 export const packageFor = (props, loader, tag) => ({
-  group: props.mod_group,
-  artifact: `${props.mod_id}-${loader}-${props.minecraft_version}`,
+  group: props.mod_id.replace(/_/g, '-'),
+  artifact: `${loader}-${props.minecraft_version}`,
   version: tag.slice(1),
 });
 
