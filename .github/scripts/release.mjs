@@ -4,10 +4,13 @@
 //   node release.mjs plan <channel>      sets the outputs "release" and "tag"
 //   node release.mjs preview <channel>   prints the release page without releasing anything
 //   node release.mjs publish <channel>   creates the release from the jars in the folder "jars"
+//   node release.mjs packages <channel>  uploads the same jars to GitHub Packages, after publish
 //
 // The channel is beta or stable.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const LOADERS = [['forge', 'Forge'], ['neoforge', 'NeoForge'], ['fabric', 'Fabric']];
@@ -81,6 +84,23 @@ export const jarName = (props, loader, tag) =>
 export const releaseTitle = (props, tag) =>
   `${props.mod_name.replace(/[^A-Za-z0-9]/g, '')}-${props.minecraft_version}-${tag.slice(1)}`;
 
+/** What another mod's build script uses to find this jar: group:artifact:version. */
+export const packageFor = (props, loader, tag) => ({
+  group: props.mod_group,
+  artifact: `${props.mod_id}-${loader}-${props.minecraft_version}`,
+  version: tag.slice(1),
+});
+
+/** The Maven command that uploads one finished jar. Nothing is built again, so the package is the tested file. */
+export function deployArgs({ group, artifact, version }, file, url, settings) {
+  return [
+    '--batch-mode', '--no-transfer-progress', '--settings', settings,
+    'org.apache.maven.plugins:maven-deploy-plugin:3.1.3:deploy-file',
+    `-Dfile=${file}`, `-DgroupId=${group}`, `-DartifactId=${artifact}`, `-Dversion=${version}`,
+    '-Dpackaging=jar', '-DgeneratePom=true', '-DrepositoryId=github', `-Durl=${url}`,
+  ];
+}
+
 /** The part of CHANGELOG.md under "## 1.2.3", or an empty string. */
 export function changelogSection(changelog, stable) {
   const lines = changelog.split(/\r?\n/);
@@ -123,6 +143,7 @@ export function buildNotes({ channel, props, tag, previous, changelog, commits, 
     previous
       ? ['Every change in this release', `${repoUrl}/compare/${previous}...${tag}`]
       : ['Every change in this release', `${repoUrl}/commits/${tag}`],
+    ['Packages, for mod developers', `${repoUrl}/packages`],
     ['Test results', runUrl],
     ...Object.entries(props)
       .filter(([key, value]) => key.startsWith('link_') && /^https:\/\/\S+$/.test(value))
@@ -167,6 +188,9 @@ function main([command, channel = 'stable']) {
   if (!['beta', 'stable'].includes(channel)) throw new Error(`The channel must be beta or stable, not "${channel}"`);
   const props = readProperties(readFileSync('gradle.properties', 'utf8'));
   const version = parseVersion(props.mod_version);
+  // The release exists by now, so this must come before the check that refuses to release a version twice
+  if (command === 'packages') return publishPackages(props, tagFor(channel, version));
+
   const tags = run('git', 'tag', '--list', 'v*').split('\n').filter(Boolean);
   const tree = ref => run('git', 'rev-parse', `${ref}^{tree}`);
   const result = plan(channel, props.mod_version, tags, tag => tree(tag) === tree('HEAD'));
@@ -190,10 +214,39 @@ function main([command, channel = 'stable']) {
   }
 }
 
-function publish(channel, props, version, tag, tags) {
+/** The three jars that were tested, in the order of LOADERS. */
+function findJars(props, tag) {
   const jars = LOADERS.map(([id]) => `jars/${jarName(props, id, tag)}`);
   const missing = jars.filter(jar => !existsSync(jar));
   if (missing.length) throw new Error(`Missing or misnamed: ${missing.join(', ')}`);
+  return jars;
+}
+
+function publishPackages(props, tag) {
+  const jars = findJars(props, tag);
+  const settings = join(process.env.RUNNER_TEMP ?? tmpdir(), 'maven-settings.xml');
+  // Maven fills in the token itself, so it is never written to disk
+  writeFileSync(settings, '<settings><servers><server><id>github</id>'
+    + '<username>${env.GITHUB_ACTOR}</username><password>${env.GH_TOKEN}</password></server></servers></settings>');
+  // GitHub only accepts an owner in lowercase here
+  const url = `https://maven.pkg.github.com/${process.env.GITHUB_REPOSITORY.toLowerCase()}`;
+  LOADERS.forEach(([id], i) => {
+    const target = packageFor(props, id, tag);
+    const name = `${target.group}:${target.artifact}:${target.version}`;
+    try {
+      run('mvn', ...deployArgs(target, jars[i], url, settings));
+      console.log(`Published ${name}`);
+    } catch (error) {
+      // A package version can't be replaced. When this job is run again, the ones that worked before end up here
+      const output = `${error.stdout ?? ''}${error.stderr ?? ''}`;
+      if (!/\b409\b/.test(output)) throw new Error(`Could not publish ${name}: ${output || error.message}`);
+      console.log(`::notice::${name} was already published`);
+    }
+  });
+}
+
+function publish(channel, props, version, tag, tags) {
+  const jars = findJars(props, tag);
 
   const notes = writeNotes(channel, props, version, tag, tags);
   writeFileSync('release-notes.md', notes);

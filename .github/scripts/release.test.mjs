@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  buildNotes, changelogSection, fixedIssues, jarName, parseVersion, plainText, plan, previousTag, readProperties,
+  buildNotes, changelogSection, deployArgs, fixedIssues, jarName, packageFor, parseVersion, plainText, plan, previousTag, readProperties,
   releaseTitle, sortIssues,
 } from './release.mjs';
 
@@ -21,6 +21,16 @@ test('jars and releases are named mod-loader-minecraft-version', () => {
   assert.equal(jarName(props, 'neoforge', 'v1.2.3v4-beta'), 'ExampleMod-neoforge-1.20.1-1.2.3v4-beta.jar');
   assert.equal(jarName(props, 'fabric', 'v1.2.3'), 'ExampleMod-fabric-1.20.1-1.2.3.jar');
   assert.equal(releaseTitle(props, 'v1.2.3'), 'ExampleMod-1.20.1-1.2.3');
+});
+
+test('packages have a name for each loader and hold the tested jar', () => {
+  const mod = { mod_group: 'io.github.example', mod_id: 'example', minecraft_version: '1.20.1' };
+  const target = packageFor(mod, 'neoforge', 'v1.2.3v4-beta');
+  assert.deepEqual(target, { group: 'io.github.example', artifact: 'example-neoforge-1.20.1', version: '1.2.3v4-beta' });
+  assert.equal(packageFor(mod, 'fabric', 'v1.2.3').version, '1.2.3');
+  const args = deployArgs(target, 'jars/a.jar', 'https://maven.pkg.github.com/a/b', 'settings.xml');
+  for (const part of ['-Dfile=jars/a.jar', '-DartifactId=example-neoforge-1.20.1', '-Dversion=1.2.3v4-beta',
+    '-DrepositoryId=github', '-Durl=https://maven.pkg.github.com/a/b']) assert.ok(args.includes(part), part);
 });
 
 test('a beta is released once, and not after its full release', () => {
