@@ -1,7 +1,11 @@
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+
 plugins {
     id 'multiloader-loader'
     id 'fabric-loom'
 }
+
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.layered {
@@ -9,28 +13,40 @@ dependencies {
         parchment("org.parchmentmc.data:parchment-${parchment_minecraft}:${parchment_version}@zip")
     }
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
-    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }
 
 loom {
-    if (project(":common").file("src/main/resources/${mod_id}.accesswidener").exists()) {
-        accessWidenerPath.set(project(":common").file("src/main/resources/${mod_id}.accesswidener"))
-    }
     mixin {
         defaultRefmapName.set("${mod_id}.refmap.json")
     }
     runs {
         client {
             client()
-            setConfigName("Fabric Client")
-            ideConfigGenerated(true)
-            runDir("run")
+            runDir('run')
         }
         server {
             server()
-            setConfigName("Fabric Server")
-            ideConfigGenerated(true)
-            runDir("run")
+            runDir('run')
+        }
+        // Starts a server without a window, runs every game test and stops. Fails if a test fails
+        gameTest {
+            server()
+            vmArg('-Dfabric-api.gametest')
+            runDir('build/gametest')
+        }
+    }
+}
+
+if (withGameTests) {
+    processResources {
+        inputs.property('gametests', true)
+        doLast {
+            // Fabric finds the tests through fabric.mod.json, which mustn't mention them in the real jar
+            def file = new File(destinationDir, 'fabric.mod.json')
+            def json = new JsonSlurper().parse(file)
+            json.entrypoints['fabric-gametest'] = ["${mod_group}.gametest.LoaderGameTests".toString()]
+            file.text = JsonOutput.toJson(json)
         }
     }
 }

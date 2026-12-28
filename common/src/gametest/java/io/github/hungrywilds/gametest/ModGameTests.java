@@ -1,0 +1,271 @@
+package io.github.hungrywilds.gametest;
+
+import com.mojang.authlib.GameProfile;
+import io.github.hungrywilds.HungryWilds;
+import io.github.hungrywilds.ai.HungryMob;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** Tests that run in a real world. Every test here runs on Forge, NeoForge and Fabric. */
+public final class ModGameTests {
+
+    private static final BlockPos MIDDLE = new BlockPos(12, 2, 12);
+
+    /** Chests from earlier tests. An animal could smell the food in them from the next test area. */
+    private static final List<BlockPos> CHESTS = new ArrayList<>();
+
+    private ModGameTests() {
+    }
+
+    /** Add new tests to this list. */
+    public static Collection<TestFunction> all() {
+        List<TestFunction> tests = new ArrayList<>();
+        add(tests, "bear_breaks_chest", 1500, ModGameTests::bearBreaksChest);
+        add(tests, "bear_smashes_door_on_west", 1700, helper -> bearSmashesDoor(helper, true));
+        add(tests, "bear_smashes_door_on_east", 1700, helper -> bearSmashesDoor(helper, false));
+        add(tests, "bear_goes_around_to_door", 1700, ModGameTests::bearGoesAroundToDoor);
+        add(tests, "iron_door_holds", 1700, ModGameTests::ironDoorHolds);
+        add(tests, "pack_runs_out_of_food", 900, ModGameTests::packRunsOutOfFood);
+        add(tests, "wolf_hunts_pig", 1500, ModGameTests::wolfHuntsPig);
+        add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
+        add(tests, "named_bear_does_nothing", 900, ModGameTests::namedBearDoesNothing);
+        add(tests, "tame_wolf_does_nothing", 900, ModGameTests::tameWolfDoesNothing);
+        add(tests, "hunger_is_saved", 100, ModGameTests::hungerIsSaved);
+        return tests;
+    }
+
+    // ---- Raiding ----
+
+    private static void bearBreaksChest(GameTestHelper helper) {
+        prepare(helper);
+        chest(helper, MIDDLE, 1);
+        Mob bear = hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 4));
+        helper.succeedWhen(() -> {
+            helper.assertBlockNotPresent(Blocks.CHEST, MIDDLE);
+            assertAte(helper, bear);
+        });
+    }
+
+    private static void bearSmashesDoor(GameTestHelper helper, boolean west) {
+        prepare(helper);
+        chest(helper, MIDDLE, 4);
+        BlockPos door = house(helper, Blocks.OAK_PLANKS, Blocks.OAK_DOOR, west);
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(west ? 3 : 20, 2, 12));
+        helper.succeedWhen(() -> {
+            helper.assertBlockNotPresent(Blocks.OAK_DOOR, door);
+            helper.assertBlockNotPresent(Blocks.CHEST, MIDDLE);
+        });
+    }
+
+    /** The bear starts right behind the chest, with a wall between. It mustn't think that it has reached the food. */
+    private static void bearGoesAroundToDoor(GameTestHelper helper) {
+        prepare(helper);
+        BlockPos chest = new BlockPos(14, 2, 12);
+        chest(helper, chest, 4);
+        BlockPos door = house(helper, Blocks.OAK_PLANKS, Blocks.OAK_DOOR, true);
+        Mob bear = hungry(helper, EntityType.POLAR_BEAR, new BlockPos(20, 2, 12));
+        helper.succeedWhen(() -> {
+            helper.assertBlockNotPresent(Blocks.OAK_DOOR, door);
+            helper.assertBlockNotPresent(Blocks.CHEST, chest);
+            assertAte(helper, bear);
+        });
+    }
+
+    private static void ironDoorHolds(GameTestHelper helper) {
+        prepare(helper);
+        chest(helper, MIDDLE, 4);
+        BlockPos door = house(helper, Blocks.STONE_BRICKS, Blocks.IRON_DOOR, true);
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(3, 2, 12));
+        helper.runAfterDelay(1600, () -> {
+            helper.assertBlockPresent(Blocks.IRON_DOOR, door);
+            helper.assertBlockPresent(Blocks.CHEST, MIDDLE);
+            helper.succeed();
+        });
+    }
+
+    /** Goes on well after the last bite, because running out of food used to crash the game. */
+    private static void packRunsOutOfFood(GameTestHelper helper) {
+        prepare(helper);
+        for (int i = 0; i < 6; i++) {
+            hungry(helper, EntityType.FOX, new BlockPos(4 + i, 2, 4));
+        }
+        for (int i = 0; i < 8; i++) {
+            helper.spawnItem(Items.BREAD, 6 + i, 2, 12);
+        }
+        helper.runAfterDelay(800, () -> {
+            helper.assertItemEntityNotPresent(Items.BREAD, MIDDLE, 12);
+            helper.succeed();
+        });
+    }
+
+    // ---- Hunting ----
+
+    private static void wolfHuntsPig(GameTestHelper helper) {
+        prepare(helper);
+        Mob wolf = hungry(helper, EntityType.WOLF, new BlockPos(5, 2, 5));
+        Mob pig = helper.spawn(EntityType.PIG, MIDDLE);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pig.isDeadOrDying(), "The pig is still alive");
+            helper.assertTrue(HungryMob.hunger(wolf) < 60, "The kill didn't feed the wolf");
+        });
+    }
+
+    private static void wolfAttacksPlayer(GameTestHelper helper) {
+        prepare(helper);
+        ServerPlayer player = player(helper, MIDDLE);
+        hungry(helper, EntityType.WOLF, new BlockPos(6, 2, 12));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(player.getHealth() < player.getMaxHealth(), "The player wasn't hurt");
+            // Otherwise the player would stay in the world and draw animals away in later tests
+            helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+        });
+    }
+
+    // ---- Animals that don't take part ----
+
+    private static void namedBearDoesNothing(GameTestHelper helper) {
+        prepare(helper);
+        chest(helper, MIDDLE, 4);
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(6, 2, 6)).setCustomName(Component.literal("Bob"));
+        helper.runAfterDelay(800, () -> {
+            helper.assertBlockPresent(Blocks.CHEST, MIDDLE);
+            helper.succeed();
+        });
+    }
+
+    private static void tameWolfDoesNothing(GameTestHelper helper) {
+        prepare(helper);
+        Wolf wolf = hungry(helper, EntityType.WOLF, new BlockPos(6, 2, 6));
+        wolf.setTame(true);
+        Mob pig = helper.spawn(EntityType.PIG, MIDDLE);
+        helper.spawnItem(Items.BREAD, 8, 2, 8);
+        helper.runAfterDelay(800, () -> {
+            helper.assertTrue(pig.isAlive(), "A pet killed the pig");
+            helper.assertItemEntityPresent(Items.BREAD, new BlockPos(8, 2, 8), 3);
+            helper.succeed();
+        });
+    }
+
+    // ---- Saving ----
+
+    private static void hungerIsSaved(GameTestHelper helper) {
+        prepare(helper);
+        Mob bear = helper.spawn(EntityType.POLAR_BEAR, new BlockPos(6, 2, 6));
+        ((HungryMob) bear).hungrywilds$setHunger(73);
+        Mob loaded = EntityType.POLAR_BEAR.create(helper.getLevel());
+        loaded.load(bear.saveWithoutId(new CompoundTag()));
+        helper.assertTrue(HungryMob.hunger(loaded) == 73, "Hunger was " + HungryMob.hunger(loaded) + " after loading");
+        helper.succeed();
+    }
+
+    // ---- Building the test areas ----
+
+    /** Clears away what earlier tests left behind and lays a stone floor. */
+    private static void prepare(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (BlockPos pos : CHESTS) {
+            level.removeBlockEntity(pos); // First, so the contents don't drop
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        }
+        CHESTS.clear();
+        List<Entity> leftovers = new ArrayList<>();
+        for (Entity entity : level.getAllEntities()) {
+            if (entity instanceof Mob || entity instanceof ItemEntity) {
+                leftovers.add(entity);
+            }
+        }
+        leftovers.forEach(Entity::discard);
+        for (int x = 0; x < 24; x++) {
+            for (int z = 0; z < 24; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+    }
+
+    private static void chest(GameTestHelper helper, BlockPos pos, int bread) {
+        helper.setBlock(pos, Blocks.CHEST);
+        ((ChestBlockEntity) helper.getBlockEntity(pos)).setItem(0, new ItemStack(Items.BREAD, bread));
+        CHESTS.add(helper.absolutePos(pos));
+    }
+
+    /** A roofed house around the middle, seven blocks wide. Returns the position of its door. */
+    private static BlockPos house(GameTestHelper helper, Block wall, Block door, boolean west) {
+        for (int x = 9; x <= 15; x++) {
+            for (int z = 9; z <= 15; z++) {
+                helper.setBlock(new BlockPos(x, 5, z), wall);
+                if (x == 9 || x == 15 || z == 9 || z == 15) {
+                    for (int y = 2; y < 5; y++) {
+                        helper.setBlock(new BlockPos(x, y, z), wall);
+                    }
+                }
+            }
+        }
+        BlockPos pos = new BlockPos(west ? 9 : 15, 2, 12);
+        BlockState lower = door.defaultBlockState().setValue(DoorBlock.FACING, Direction.EAST);
+        helper.setBlock(pos, lower);
+        helper.setBlock(pos.above(), lower.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        return pos;
+    }
+
+    private static <T extends Mob> T hungry(GameTestHelper helper, EntityType<T> type, BlockPos pos) {
+        T mob = helper.spawn(type, pos);
+        mob.setBaby(false); // Some animals spawn as babies at random, and those never raid
+        ((HungryMob) mob).hungrywilds$setHunger(100);
+        return mob;
+    }
+
+    /** A player in survival mode. The game has its own stand-in for tests, but Forge can't log that one in. */
+    private static ServerPlayer player(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tester"));
+        // Nobody is on the other end, so messages to this player just pile up unsent
+        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+        player.setGameMode(GameType.SURVIVAL);
+        BlockPos spot = helper.absolutePos(pos);
+        player.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+        level.addNewPlayer(player);
+        return player;
+    }
+
+    private static void assertAte(GameTestHelper helper, Mob mob) {
+        helper.assertTrue(HungryMob.hunger(mob) < 90, "It didn't eat, hunger is " + HungryMob.hunger(mob));
+    }
+
+    /** Each test gets an empty area of 24 x 8 x 24 blocks, and fails if it hasn't succeeded within maxTicks. */
+    private static void add(List<TestFunction> tests, String name, int maxTicks, Consumer<GameTestHelper> test) {
+        String fullName = HungryWilds.MOD_ID + "." + name;
+        String area = HungryWilds.MOD_ID + ":empty";
+        // A batch of its own keeps each test away from the mobs and blocks of the others
+        tests.add(new TestFunction(fullName, fullName, area, Rotation.NONE, maxTicks, 0L, true, 1, 1, test));
+    }
+}

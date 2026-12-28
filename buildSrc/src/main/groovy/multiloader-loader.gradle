@@ -1,39 +1,31 @@
+// Shared by the forge, neoforge and fabric projects: each compiles the common code into its own jar.
 plugins {
     id 'multiloader-common'
 }
 
-configurations {
-    commonJava{
-        canBeResolved = true
-    }
-    commonResources{
-        canBeResolved = true
-    }
-}
+def common = project(':common').projectDir
 
 dependencies {
-    compileOnly(project(':common')) {
-        capabilities {
-            requireCapability "$group:$mod_id"
-        }
-    }
-    commonJava project(path: ':common', configuration: 'commonJava')
-    commonResources project(path: ':common', configuration: 'commonResources')
+    compileOnly project(':common')
 }
 
 tasks.named('compileJava', JavaCompile) {
-    dependsOn(configurations.commonJava)
-    source(configurations.commonJava)
+    source("$common/src/main/java")
 }
 
 processResources {
-    dependsOn(configurations.commonResources)
-    from(configurations.commonResources)
+    from("$common/src/main/resources")
 }
 
-tasks.named('sourcesJar', Jar) {
-    dependsOn(configurations.commonJava)
-    from(configurations.commonJava)
-    dependsOn(configurations.commonResources)
-    from(configurations.commonResources)
+// The game tests are only compiled in for "gradlew runGameTest", so they never end up in a jar that players get
+def running = gradle.startParameter.taskNames.collect { it.tokenize(':').last() }
+ext.withGameTests = running.contains('runGameTest')
+if (withGameTests) {
+    if (running.any { it in ['build', 'assemble', 'jar'] }) {
+        throw new GradleException('Run runGameTest on its own, or the tests would end up in the jar')
+    }
+    sourceSets.main {
+        java.srcDirs('src/gametest/java', "$common/src/gametest/java")
+        resources.srcDirs("$common/src/gametest/resources")
+    }
 }

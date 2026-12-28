@@ -1,6 +1,6 @@
 # Hungry Wilds
 
-Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge and Fabric. Early version, not yet tested in a full game.
+Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge, NeoForge and Fabric. Early version, not yet tested in a full game.
 
 - **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
 - **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
@@ -11,6 +11,12 @@ Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge
 Works with animals from Naturalist, Alex's Mobs, Let's Do Wilder Nature and Meadow, Critters n' Crawlers, Environmental, Faunify and Wildlife, as well as the vanilla polar bear, wolf, fox and farm animals. None of these mods is required, and other animals can be added with the tags below.
 
 Only the server, or the player hosting the world, needs the mod.
+
+## Install
+
+Download the file for your mod loader from the [releases page](https://github.com/JahsonGA/hungry-wilds/releases) and put it in the `mods` folder. On Fabric, you also need [Fabric API](https://modrinth.com/mod/fabric-api).
+
+Found a problem? [Report it here](https://github.com/JahsonGA/hungry-wilds/issues/new/choose).
 
 ## Settings
 
@@ -40,10 +46,41 @@ In a copy of a world, with cheats on. The first command makes a starving bear:
 /season set mid_winter
 ```
 
-## Build
+## Work on the mod
 
-Needs Java 17. Run `./gradlew build` (`gradlew.bat build` on Windows). The jars are in `forge/build/libs` and `fabric/build/libs`.
+| Folder | What goes there |
+| --- | --- |
+| `common` | Nearly everything. It can use Minecraft, but not Forge, NeoForge or Fabric |
+| `forge`, `neoforge`, `fabric` | How each loader starts the mod, and its version of `Platform` |
+| `common/src/test` | Quick tests that don't need the game |
+| `common/src/gametest` | Tests that run in a real world, on all three loaders |
+
+You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
+
+| Command | What it does |
+| --- | --- |
+| `./gradlew build` | Builds the three jars and runs the unit tests. The jars are in `build/libs` in each loader's folder |
+| `./gradlew :forge:runGameTest` | Runs the game tests without opening the game. Also `:neoforge:` and `:fabric:` |
+| `./gradlew :forge:runClient` | Opens the game with the mod. Also `:neoforge:` and `:fabric:` |
+
+## Releases
+
+| Branch | `mod_version` | Release | File |
+| --- | --- | --- | --- |
+| `beta` | `1.2.3v4` | Pre-release `v1.2.3v4-beta` | `HungryWilds-forge-1.20.1-1.2.3v4-beta.jar` |
+| `main` | `1.2.3v4` | Full release `v1.2.3` | `HungryWilds-forge-1.20.1-1.2.3.jar` |
+
+1. Work on a branch and open a pull request into `beta`. Write `Fixes #12` in a commit message when it solves an issue.
+2. To release a beta, raise the number after the `v` in `mod_version` in `gradle.properties`, and add what changed to `CHANGELOG.md`. Once that is on `beta` and every test passes on all three loaders, the beta is released.
+3. When the beta is good, open a pull request from `beta` into `main` and choose **Create a merge commit**. The tests run again, and then the full release is published.
+4. Start the next version on `beta`, such as `1.2.4v1`.
+
+If a test fails on any loader, nothing is released. `main` only releases files that were already in a beta, so a change made straight on `main` is refused.
+
+Each release page has the three jars, the changes, the issues solved and reported since the last release, and links. Add your CurseForge, Modrinth, wiki and Discord pages in `gradle.properties`.
+
+To see a release page before publishing it, run `node .github/scripts/release.mjs preview beta`. It needs Node.js and the [GitHub CLI](https://cli.github.com).
 
 ## License
 
-LGPL-3.0-only. See [LICENSE](LICENSE). Build scripts are based on the CC0 [MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template).
+LGPL-3.0-only. See [LICENSE](LICENSE). Build scripts are based on the CC0 [MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template), by way of [minecraft-mod-template](https://github.com/JahsonGA/minecraft-mod-template).

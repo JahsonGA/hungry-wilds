@@ -5,19 +5,11 @@ plugins {
 
 mixin {
     add(sourceSets.main, "${mod_id}.refmap.json")
-
     config("${mod_id}.mixins.json")
 }
 
 legacyForge {
     version = "${minecraft_version}-${forge_version}"
-
-    validateAccessTransformers = true
-
-    def at = project(':common').file('src/main/resources/META-INF/accesstransformer.cfg')
-    if (at.exists()) {
-        accessTransformers = ["src/main/resources/META-INF/accesstransformer.cfg"]
-    }
     parchment {
         minecraftVersion = parchment_minecraft
         mappingsVersion = parchment_version
@@ -29,8 +21,13 @@ legacyForge {
         server {
             server()
         }
+        // Starts a server without a window, runs every game test and stops. Fails if a test fails
+        gameTest {
+            type = 'gameTestServer'
+            gameDirectory = file('build/gametest')
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+        }
     }
-
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
@@ -39,12 +36,11 @@ legacyForge {
 }
 
 dependencies {
-    annotationProcessor("org.spongepowered:mixin:0.8.5:processor")
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
 jar {
+    // Minecraft's own names are different outside the development setup, so the jar is converted to those
     finalizedBy('reobfJar')
-    manifest.attributes([
-            "MixinConfigs": "${mod_id}.mixins.json"
-    ])
+    manifest.attributes(['MixinConfigs': "${mod_id}.mixins.json"])
 }

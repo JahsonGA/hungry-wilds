@@ -1,0 +1,49 @@
+plugins {
+    id 'multiloader-loader'
+    id 'net.neoforged.moddev.legacyforge'
+}
+
+mixin {
+    add(sourceSets.main, "${mod_id}.refmap.json")
+    config("${mod_id}.mixins.json")
+}
+
+legacyForge {
+    // For 1.20.1, NeoForge is still a close copy of Forge and is built with the same plugin
+    enable {
+        neoForgeVersion = "${minecraft_version}-${neoforge_version}"
+    }
+    parchment {
+        minecraftVersion = parchment_minecraft
+        mappingsVersion = parchment_version
+    }
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+        // Starts a server without a window, runs every game test and stops. Fails if a test fails
+        gameTest {
+            type = 'gameTestServer'
+            gameDirectory = file('build/gametest')
+            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+        }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+jar {
+    // Minecraft's own names are different outside the development setup, so the jar is converted to those
+    finalizedBy('reobfJar')
+    manifest.attributes(['MixinConfigs': "${mod_id}.mixins.json"])
+}

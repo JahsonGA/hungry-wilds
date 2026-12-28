@@ -1,0 +1,54 @@
+name: Release
+
+# Push to beta -> tests on all three loaders -> pre-release vX.Y.ZvW-beta
+# Push to main -> tests on all three loaders -> full release vX.Y.Z
+#
+# The version comes from mod_version in gradle.properties. Nothing is released if a test fails on any loader,
+# or if that version is already out. A full release also needs a beta with exactly the same files.
+on:
+  push:
+    branches: [beta, main]
+
+permissions:
+  contents: read
+
+# One at a time for each branch, so two quick pushes can't release the same version twice
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+    with:
+      channel: ${{ github.ref_name == 'beta' && 'beta' || 'stable' }}
+
+  release:
+    name: Release
+    needs: test
+    # The template itself is tested but never released
+    if: ${{ !github.event.repository.is_template && !endsWith(github.event.repository.name, '-template') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: read
+    env:
+      CHANNEL: ${{ github.ref_name == 'beta' && 'beta' || 'stable' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Decide whether to release
+        id: plan
+        run: node .github/scripts/release.mjs plan "$CHANNEL"
+      - uses: actions/download-artifact@v8
+        if: steps.plan.outputs.release == 'true'
+        with:
+          pattern: jar-*
+          path: jars
+          merge-multiple: true
+      - name: Publish the release
+        if: steps.plan.outputs.release == 'true'
+        run: node .github/scripts/release.mjs publish "$CHANNEL"

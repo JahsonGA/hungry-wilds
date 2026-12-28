@@ -1,0 +1,82 @@
+package io.github.hungrywilds.neoforge;
+
+import io.github.hungrywilds.platform.Platform;
+import io.github.hungrywilds.world.FoodStore;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.event.ForgeEventFactory;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.loading.FMLPaths;
+import net.minecraftforge.items.IItemHandler;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+
+public class NeoForgePlatform implements Platform {
+
+    @Override
+    public Path configDir() {
+        return FMLPaths.CONFIGDIR.get();
+    }
+
+    @Override
+    public boolean isModLoaded(String modId) {
+        return ModList.get().isLoaded(modId);
+    }
+
+    @Override
+    public List<FoodStore> openStores(BlockEntity blockEntity) {
+        if (blockEntity instanceof Container container) {
+            return List.of(new FoodStore.OfContainer(container));
+        }
+        // Some blocks, such as the Farmer's Delight cooking pot, give a different inventory from each side:
+        // ingredients from above and the finished meal from below
+        Set<IItemHandler> handlers = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (Direction side : new Direction[]{null, Direction.UP, Direction.DOWN}) {
+            blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).ifPresent(handlers::add);
+        }
+        List<FoodStore> stores = new ArrayList<>(handlers.size());
+        for (IItemHandler handler : handlers) {
+            stores.add(new OfItemHandler(handler));
+        }
+        return stores;
+    }
+
+    @Override
+    public boolean mayGrief(Mob mob) {
+        return ForgeEventFactory.getMobGriefingEvent(mob.level(), mob);
+    }
+
+    @Override
+    public boolean mayDestroy(Mob mob, BlockPos pos, BlockState state) {
+        return mayGrief(mob) && state.canEntityDestroy(mob.level(), pos, mob)
+                && ForgeEventFactory.onEntityDestroyBlock(mob, pos, state);
+    }
+
+    private record OfItemHandler(IItemHandler handler) implements FoodStore {
+        @Override
+        public int size() {
+            return handler.getSlots();
+        }
+
+        @Override
+        public ItemStack peek(int slot) {
+            return handler.getStackInSlot(slot);
+        }
+
+        @Override
+        public ItemStack take(int slot, int count) {
+            return handler.extractItem(slot, count, false);
+        }
+    }
+}

@@ -50,6 +50,8 @@ public class FoodRaidGoal extends Goal {
     private static final int MAX_RAID_TICKS = 20 * 90;
     /** How long food that couldn't be reached is ignored, in ticks. */
     private static final long SKIP_TICKS = 20L * 120;
+    /** The same for food with a clear way to it. Some animals from other mods sit down to rest on the way. */
+    private static final long SHORT_SKIP_TICKS = 20L * 20;
     private static final int MAX_BARRIERS = 4;
 
     private final PathfinderMob mob;
@@ -68,6 +70,8 @@ public class FoodRaidGoal extends Goal {
     private int stuckTicks;
     /** There is no clear path and nothing to smash, so just get as close as possible. */
     private boolean lastTry;
+    /** The last path led all the way to the food or door. */
+    private boolean wayIsClear;
     private Vec3 lastPosition = Vec3.ZERO;
     private long nextSearch;
 
@@ -122,7 +126,7 @@ public class FoodRaidGoal extends Goal {
     public void stop() {
         clearCracks();
         if (raidTicks >= MAX_RAID_TICKS && target != null) {
-            skip(target.pos());
+            skip(target.pos(), SKIP_TICKS);
         }
         target = null;
         barrier = null;
@@ -134,6 +138,7 @@ public class FoodRaidGoal extends Goal {
         target = next;
         barrier = null;
         lastTry = false;
+        wayIsClear = false;
         resetProgress();
     }
 
@@ -144,13 +149,13 @@ public class FoodRaidGoal extends Goal {
         lastPosition = mob.position();
     }
 
-    private void skip(BlockPos pos) {
-        skipUntil.put(pos, mob.level().getGameTime() + SKIP_TICKS);
+    private void skip(BlockPos pos, long ticks) {
+        skipUntil.put(pos, mob.level().getGameTime() + ticks);
     }
 
     /** Gives up on this food and looks for something else. */
-    private void abandon() {
-        skip(target.pos());
+    private void abandon(long ticks) {
+        skip(target.pos(), ticks);
         lookForMore();
     }
 
@@ -216,6 +221,7 @@ public class FoodRaidGoal extends Goal {
         if (--ticksUntilRepath <= 0) {
             ticksUntilRepath = 20;
             Path path = findPath(destination);
+            wayIsClear = path != null && path.canReach();
             if (path == null) {
                 // The game gives no path at all while an animal is in the air, for example after a jump or a hit.
                 // That says nothing about the way ahead, so try again shortly. The check below ends it if it lasts
@@ -227,13 +233,20 @@ public class FoodRaidGoal extends Goal {
                 mob.getNavigation().moveTo(path, SPEED);
             }
         }
+        // Wide animals stop short of the end of their path. Minecraft does it by up to a block (MC-94054, which only
+        // Forge and NeoForge fix), and the big animals in Alex's Mobs by several. That can leave the food just out of
+        // reach, so walk the rest straight towards it. The bigger the animal, the longer that last stretch is
+        Vec3 goal = Vec3.atBottomCenterOf(destination);
+        if (mob.getNavigation().isDone() && mob.position().closerThan(goal, mob.getBbWidth() * 2.0 + 2.0)) {
+            mob.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, SPEED);
+        }
         // Moving less than half a block in three seconds means something is in the way
         if (mob.position().distanceToSqr(lastPosition) > 0.25) {
             lastPosition = mob.position();
             stuckTicks = 0;
         } else if (++stuckTicks > 60) {
             if (lastTry) {
-                abandon();
+                abandon(wayIsClear ? SHORT_SKIP_TICKS : SKIP_TICKS);
             } else {
                 findAnotherWay();
             }
@@ -370,7 +383,7 @@ public class FoodRaidGoal extends Goal {
                     HungryMob.feed(mob, Foods.eatBlock(level(), pos, state));
                     munch();
                 } else {
-                    abandon();
+                    abandon(SKIP_TICKS);
                 }
             }
             return;
@@ -384,7 +397,7 @@ public class FoodRaidGoal extends Goal {
                 takeOne(blockEntity);
             }
         } else if (!breaker) {
-            abandon();
+            abandon(SKIP_TICKS);
         } else if (crack(pos)) {
             breakOpen(pos, state, blockEntity);
         }
@@ -403,13 +416,13 @@ public class FoodRaidGoal extends Goal {
                 }
             }
         }
-        abandon(); // Nothing left, or nothing that can be taken out
+        abandon(SKIP_TICKS); // Nothing left, or nothing that can be taken out
     }
 
     /** Spills the food on the ground, breaks the container, then starts on the food. */
     private void breakOpen(BlockPos pos, BlockState state, BlockEntity blockEntity) {
         if (!Platform.INSTANCE.mayDestroy(mob, pos, state)) {
-            abandon();
+            abandon(SKIP_TICKS);
             return;
         }
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
@@ -423,7 +436,7 @@ public class FoodRaidGoal extends Goal {
             }
         }
         if (Foods.keepsContents(state)) {
-            skip(pos); // In case it held food that couldn't be taken out
+            skip(pos, SKIP_TICKS); // In case it held food that couldn't be taken out
         } else {
             level().destroyBlock(pos, true, mob); // Everything else inside drops as if a player broke it
         }

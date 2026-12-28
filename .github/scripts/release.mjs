@@ -1,0 +1,245 @@
+// Decides whether to release, checks the jars and writes the release page.
+//
+//   node release.mjs check               for a pull request into main: would it release cleanly?
+//   node release.mjs plan <channel>      sets the outputs "release" and "tag"
+//   node release.mjs preview <channel>   prints the release page without releasing anything
+//   node release.mjs publish <channel>   creates the release from the jars in the folder "jars"
+//
+// The channel is beta or stable.
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+export const LOADERS = [['forge', 'Forge'], ['neoforge', 'NeoForge'], ['fabric', 'Fabric']];
+
+// ---- Versions and tags ----
+
+export function parseVersion(text) {
+  const match = /^(\d+\.\d+\.\d+)v([1-9]\d*)$/.exec(text ?? '');
+  if (!match) throw new Error(`mod_version must look like 1.2.3v4, not "${text}"`);
+  return { full: text, stable: match[1], build: Number(match[2]) };
+}
+
+export const tagFor = (channel, version) =>
+  channel === 'beta' ? `v${version.full}-beta` : `v${version.stable}`;
+
+/** Turns a release tag into numbers that can be compared, or null for any other tag. A full release beats its betas. */
+function tagKey(tag) {
+  const match = /^v(\d+)\.(\d+)\.(\d+)(?:v(\d+)-beta)?$/.exec(tag);
+  return match && [match[1], match[2], match[3], match[4] ?? Infinity].map(Number);
+}
+
+function compareKeys(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1;
+  return 0;
+}
+
+/** The release before this one. A full release is compared with the last full release, skipping the betas between. */
+export function previousTag(tags, tag, channel) {
+  const current = tagKey(tag);
+  return tags
+    .filter(other => tagKey(other) && compareKeys(tagKey(other), current) < 0)
+    .filter(other => channel === 'beta' || !other.endsWith('-beta'))
+    .sort((a, b) => compareKeys(tagKey(a), tagKey(b)))
+    .at(-1) ?? null;
+}
+
+/**
+ * Whether to release. Throws when something needs fixing, and returns a reason when there is just nothing to do.
+ * sameFiles(tag) says whether that tag holds exactly the files being released.
+ */
+export function plan(channel, versionText, tags, sameFiles) {
+  const version = parseVersion(versionText);
+  const tag = tagFor(channel, version);
+  if (tags.includes(tag)) return { release: false, tag, reason: `${tag} is already released` };
+  if (channel === 'beta') {
+    if (tags.includes(`v${version.stable}`)) {
+      throw new Error(`${version.stable} is already a full release. Raise mod_version, for example to the next X.Y.Zv1`);
+    }
+    return { release: true, tag };
+  }
+  const betas = tags.filter(t => t.startsWith(`${tag}v`) && t.endsWith('-beta'));
+  if (betas.length === 0) return { release: false, tag, reason: `${version.stable} has no beta release yet` };
+  if (!betas.some(sameFiles)) {
+    throw new Error(`The files differ from every beta of ${version.stable}. Release them on the beta branch first`);
+  }
+  return { release: true, tag };
+}
+
+// ---- The release page ----
+
+/** Issue titles are written by anyone, so they mustn't be able to add formatting, links or @mentions. */
+export function plainText(text) {
+  return String(text).replace(/\s+/g, ' ').trim()
+    .replace(/[\\`*_{}[\]<>|~#&]/g, '\\$&')
+    .replace(/@/g, '@\u200b');
+}
+
+export const jarName = (props, loader, tag) =>
+  `${props.mod_name.replace(/[^A-Za-z0-9]/g, '')}-${loader}-${props.minecraft_version}-${tag.slice(1)}.jar`;
+
+export const releaseTitle = (props, tag) =>
+  `${props.mod_name.replace(/[^A-Za-z0-9]/g, '')}-${props.minecraft_version}-${tag.slice(1)}`;
+
+/** The part of CHANGELOG.md under "## 1.2.3", or an empty string. */
+export function changelogSection(changelog, stable) {
+  const lines = changelog.split(/\r?\n/);
+  const start = lines.findIndex(line => line.trim() === `## ${stable}`);
+  if (start < 0) return '';
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex(line => /^## /.test(line));
+  return (end < 0 ? rest : rest.slice(0, end)).join('\n').replace(/<!--[\s\S]*?-->/g, '').trim();
+}
+
+/** Issue numbers from "Fixes #12", "closes #3" and "resolved #4" in commit messages. */
+export function fixedIssues(messages) {
+  const found = messages.matchAll(/\b(?:fix(?:e[sd])?|close[sd]?|resolve[sd]?):?\s+#(\d+)/gi);
+  return [...new Set([...found].map(match => Number(match[1])))];
+}
+
+export function sortIssues(issues, since, fixedNumbers) {
+  const real = issues.filter(issue => !issue.pull_request);
+  const solved = real.filter(issue => fixedNumbers.includes(issue.number)
+    || issue.state === 'closed' && issue.state_reason === 'completed' && (!since || issue.closed_at > since));
+  const reported = real.filter(issue => !since || issue.created_at > since);
+  const byNumber = (a, b) => a.number - b.number;
+  return { solved: solved.sort(byNumber), reported: reported.sort(byNumber) };
+}
+
+const LINK_NAMES = { curseforge: 'CurseForge', modrinth: 'Modrinth', wiki: 'Wiki', discord: 'Discord' };
+
+export function buildNotes({ channel, props, tag, previous, changelog, commits, solved, reported, repoUrl, runUrl }) {
+  const download = name => `${repoUrl}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(name)}`;
+  const issueLine = issue => `- [#${issue.number}](${issue.html_url}) ${plainText(issue.title)}`;
+  const since = previous ? `since ${previous}` : 'so far';
+  const solvedNumbers = solved.map(issue => issue.number);
+  const status = issue => solvedNumbers.includes(issue.number) ? 'solved' : issue.state === 'open' ? 'open' : 'closed';
+
+  const changes = changelog || commits.map(subject => `- ${plainText(subject)}`).join('\n') || '- No changes listed';
+  const links = [
+    ['Source code', repoUrl],
+    ['Report a problem', `${repoUrl}/issues/new/choose`],
+    ['All issues', `${repoUrl}/issues`],
+    previous
+      ? ['Every change in this release', `${repoUrl}/compare/${previous}...${tag}`]
+      : ['Every change in this release', `${repoUrl}/commits/${tag}`],
+    ['Test results', runUrl],
+    ...Object.entries(props)
+      .filter(([key, value]) => key.startsWith('link_') && /^https:\/\/\S+$/.test(value))
+      .map(([key, value]) => [LINK_NAMES[key.slice(5)] ?? key.slice(5).replace(/_/g, ' '), value]),
+  ];
+
+  return [
+    channel === 'beta'
+      ? '**This is a beta for testing.** Back up your world before trying it.\n'
+      : '',
+    '## Download\n',
+    'Pick the file for your mod loader.\n',
+    '| Mod loader | Minecraft | File |',
+    '| --- | --- | --- |',
+    ...LOADERS.map(([id, name]) => {
+      const jar = jarName(props, id, tag);
+      return `| ${name} | ${props.minecraft_version} | [${jar}](${download(jar)}) |`;
+    }),
+    '\n## Changes\n',
+    changes,
+    '\n## Issues solved\n',
+    solved.map(issueLine).join('\n') || `None ${since}.`,
+    '\n## Issues reported\n',
+    reported.map(issue => `${issueLine(issue)} (${status(issue)})`).join('\n') || `None ${since}.`,
+    '\n## Links\n',
+    ...links.map(([name, url]) => `- [${name}](${url})`),
+    '',
+  ].join('\n').replace(/^\n+/, '');
+}
+
+// ---- Command line ----
+
+export function readProperties(text) {
+  const entries = text.split(/\r?\n/).filter(line => /^[^#=]+=/.test(line))
+    .map(line => [line.slice(0, line.indexOf('=')).trim(), line.slice(line.indexOf('=') + 1).trim()]);
+  return Object.fromEntries(entries);
+}
+
+const run = (command, ...args) => execFileSync(command, args, { encoding: 'utf8', maxBuffer: 1 << 28 }).trim();
+
+function main([command, channel = 'stable']) {
+  if (!['beta', 'stable'].includes(channel)) throw new Error(`The channel must be beta or stable, not "${channel}"`);
+  const props = readProperties(readFileSync('gradle.properties', 'utf8'));
+  const version = parseVersion(props.mod_version);
+  const tags = run('git', 'tag', '--list', 'v*').split('\n').filter(Boolean);
+  const tree = ref => run('git', 'rev-parse', `${ref}^{tree}`);
+  const result = plan(channel, props.mod_version, tags, tag => tree(tag) === tree('HEAD'));
+
+  if (command === 'check') {
+    // A pull request that would release nothing is almost always a forgotten version change
+    if (!result.release) throw new Error(`Merging this would not release anything: ${result.reason}`);
+    console.log(`Merging this releases ${result.tag}`);
+  } else if (command === 'plan') {
+    console.log(result.release ? `Releasing ${result.tag}` : `::notice::Nothing to release: ${result.reason}`);
+    if (process.env.GITHUB_OUTPUT) {
+      appendFileSync(process.env.GITHUB_OUTPUT, `release=${result.release}\ntag=${result.tag}\n`);
+    }
+  } else if (command === 'preview') {
+    console.log(writeNotes(channel, props, version, result.tag, tags));
+  } else if (command === 'publish') {
+    if (!result.release) throw new Error(result.reason);
+    publish(channel, props, version, result.tag, tags);
+  } else {
+    throw new Error(`Unknown command "${command}"`);
+  }
+}
+
+function publish(channel, props, version, tag, tags) {
+  const jars = LOADERS.map(([id]) => `jars/${jarName(props, id, tag)}`);
+  const missing = jars.filter(jar => !existsSync(jar));
+  if (missing.length) throw new Error(`Missing or misnamed: ${missing.join(', ')}`);
+
+  const notes = writeNotes(channel, props, version, tag, tags);
+  writeFileSync('release-notes.md', notes);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, notes);
+  console.log(run('gh', 'release', 'create', tag, ...jars,
+    '--repo', process.env.GITHUB_REPOSITORY, '--target', process.env.GITHUB_SHA, '--title', releaseTitle(props, tag),
+    '--notes-file', 'release-notes.md',
+    ...(channel === 'beta' ? ['--prerelease', '--latest=false'] : ['--latest'])));
+}
+
+function writeNotes(channel, props, version, tag, tags) {
+  const repo = process.env.GITHUB_REPOSITORY ?? props.repo_url.replace('https://github.com/', '');
+  const repoUrl = `https://github.com/${repo}`;
+  const previous = previousTag(tags, tag, channel);
+  // A full release lists everything since the last full release, including what already went out in betas
+  const seen = tags.filter(t => tagKey(t) && (channel === 'beta' || !t.endsWith('-beta')));
+  const range = ['HEAD', ...(seen.length ? ['--not', ...seen] : [])];
+  const commits = run('git', 'log', '--no-merges', '--format=%s', ...range).split('\n').filter(Boolean);
+  const fixed = fixedIssues(run('git', 'log', '--format=%B', ...range));
+
+  const since = previous && new Date(run('git', 'log', '-1', '--format=%cI', previous)).toISOString().slice(0, 19) + 'Z';
+  const query = `repos/${repo}/issues?state=all&per_page=100${since ? `&since=${since}` : ''}`;
+  const issues = JSON.parse(run('gh', 'api', '--paginate', '--slurp', query)).flat();
+  for (const number of fixed.filter(n => !issues.some(issue => issue.number === n))) {
+    try {
+      issues.push(JSON.parse(run('gh', 'api', `repos/${repo}/issues/${number}`)));
+    } catch {
+      console.log(`::warning::A commit mentions issue #${number}, which could not be found`);
+    }
+  }
+
+  const changelog = existsSync('CHANGELOG.md')
+    ? changelogSection(readFileSync('CHANGELOG.md', 'utf8'), version.stable) : '';
+  return buildNotes({
+    channel, props, tag, previous, changelog, commits, repoUrl,
+    ...sortIssues(issues, since, fixed),
+    // There is no test run to link to in a preview
+    runUrl: `${repoUrl}/actions${process.env.GITHUB_RUN_ID ? `/runs/${process.env.GITHUB_RUN_ID}` : ''}`,
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    main(process.argv.slice(2));
+  } catch (error) {
+    console.log(`::error::${error.message}`);
+    process.exit(1);
+  }
+}
