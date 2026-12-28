@@ -29,3 +29,22 @@ if (withGameTests) {
         resources.srcDirs("$common/src/gametest/resources")
     }
 }
+
+// Start every test run in a new, flat and empty world. Forge and NeoForge would otherwise use a normal random world,
+// with the tests deep underground, where water or lava from a cave can flood them. They would then fail at random
+tasks.matching { it.name == 'runGameTest' }.configureEach {
+    doFirst {
+        def folder = file('build/gametest')
+        delete new File(folder, 'world')
+        folder.mkdirs()
+        new File(folder, 'server.properties').text = '''\
+            level-name=world
+            level-seed=1
+            level-type=minecraft\\:flat
+            generate-structures=false
+            spawn-animals=false
+            spawn-monsters=false
+            spawn-npcs=false
+            '''.stripIndent()
+    }
+}
