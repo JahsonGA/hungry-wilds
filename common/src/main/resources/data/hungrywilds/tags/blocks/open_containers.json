@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "farmersdelight:basket",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:wooden_basket",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:bamboo_basket",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:cutting_board",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+package io.github.hungrywilds.world;
+
+import io.github.hungrywilds.HungryTags;
+import io.github.hungrywilds.HungryWilds;
+import io.github.hungrywilds.platform.Platform;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+
+import java.util.Collections;
+import java.util.Set;
+
+/** Decides what counts as food, and handles food that is a block. */
+public final class Foods {
+
+    /** Backpack mods whose placed blocks keep their contents when broken, whatever the block is called. */
+    private static final Set<String> BACKPACK_MODS = Set.of("travelersbackpack", "sophisticatedbackpacks");
+
+    /** Nutrition of one bite or serving, about the same as a slice of pie. */
+    private static final int BITE_NUTRITION = 4;
+    /** Nutrition of a whole block with no bites, such as a crate of carrots. */
+    private static final int WHOLE_BLOCK_NUTRITION = 15;
+
+    private Foods() {
+    }
+
+    // ---- Items ----
+
+    public static boolean isFood(ItemStack stack) {
+        return !stack.isEmpty() && stack.isEdible() && !stack.is(HungryTags.IGNORED_FOOD);
+    }
+
+    /** How much one of this item lowers an animal's hunger. */
+    public static double value(ItemStack stack) {
+        FoodProperties food = stack.getItem().getFoodProperties();
+        // Some mods work their nutrition out later, so anything edible counts for at least one point
+        int nutrition = food == null ? 1 : Math.max(1, food.getNutrition());
+        return nutrition * HungryWilds.config().hungerPerNutrition;
+    }
+
+    public static boolean isCarryingFood(Player player) {
+        for (ItemStack stack : player.getInventory().items) {
+            if (isFood(stack)) {
+                return true;
+            }
+        }
+        return isFood(player.getOffhandItem());
+    }
+
+    // ---- Containers ----
+
+    public static boolean hasFood(BlockEntity blockEntity) {
+        // Looking inside an unopened loot chest would create its loot early, so animals ignore those.
+        // The loot table is only visible from here in the saved data.
+        if (blockEntity instanceof RandomizableContainerBlockEntity
+                && blockEntity.saveWithoutMetadata().contains("LootTable")) {
+            return false;
+        }
+        for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
+            for (int slot = 0; slot < store.size(); slot++) {
+                if (isFood(store.peek(slot))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Whether breaking the block would leave its contents inside the item, out of the animal's reach. */
+    public static boolean keepsContents(BlockState state) {
+        return state.is(HungryTags.KEEPS_CONTENTS)
+                || BACKPACK_MODS.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()).getNamespace());
+    }
+
+    // ---- Food blocks ----
+
+    /** Whether there is anything left to eat. A Farmer's Delight feast stays behind as an empty plate or bones. */
+    public static boolean isFoodBlock(BlockState state) {
+        if (!state.is(HungryTags.FOOD_BLOCKS)) {
+            return false;
+        }
+        IntegerProperty servings = property(state, "servings");
+        return servings == null || state.getValue(servings) > 0;
+    }
+
+    /**
+     * Eats one bite of a food block, or all of it if it doesn't come in bites.
+     *
+     * @return how much hunger that takes away
+     */
+    public static double eatBlock(Level level, BlockPos pos, BlockState state) {
+        // Feasts count servings down
+        IntegerProperty servings = property(state, "servings");
+        if (servings != null) {
+            level.setBlockAndUpdate(pos, state.setValue(servings, state.getValue(servings) - 1));
+            return BITE_NUTRITION * HungryWilds.config().hungerPerNutrition;
+        }
+        // Cakes and pies count bites up, and the last one removes the block
+        IntegerProperty bites = property(state, "bites");
+        if (bites != null) {
+            if (state.getValue(bites) < Collections.max(bites.getPossibleValues())) {
+                level.setBlockAndUpdate(pos, state.setValue(bites, state.getValue(bites) + 1));
+            } else {
+                level.removeBlock(pos, false);
+            }
+            return BITE_NUTRITION * HungryWilds.config().hungerPerNutrition;
+        }
+        level.destroyBlock(pos, false);
+        return WHOLE_BLOCK_NUTRITION * HungryWilds.config().hungerPerNutrition;
+    }
+
+    /** Finds a property by name, so that blocks from other mods work without depending on them. */
+    private static IntegerProperty property(BlockState state, String name) {
+        for (Property<?> property : state.getProperties()) {
+            if (property instanceof IntegerProperty number && property.getName().equals(name)) {
+                return number;
+            }
+        }
+        return null;
+    }
+}

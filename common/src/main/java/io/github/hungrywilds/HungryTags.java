@@ -1,0 +1,52 @@
+package io.github.hungrywilds;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+
+/** The datapack tags that decide who takes part and what they go after. */
+public final class HungryTags {
+
+    /** Attack players and prey when hungry. */
+    public static final TagKey<EntityType<?>> PREDATORS = entity("predators");
+    /** Large animals: they break doors, chests and other containers to get at food. */
+    public static final TagKey<EntityType<?>> BREAKERS = entity("breakers");
+    /** Smaller animals: they take dropped food, food blocks and food in open containers, but break nothing. */
+    public static final TagKey<EntityType<?>> SCAVENGERS = entity("scavengers");
+    /** Hunted by predators. */
+    public static final TagKey<EntityType<?>> PREY = entity("prey");
+
+    /** Blocks that are food themselves, such as cakes, pies, feasts and crates. */
+    public static final TagKey<Block> FOOD_BLOCKS = block("food_blocks");
+    /** Doors, gates and trapdoors that breakers smash. */
+    public static final TagKey<Block> BARRIERS = block("barriers");
+    /** Walls that a wide breaker may knock out beside a door. */
+    public static final TagKey<Block> DOORWAY_WALLS = block("doorway_walls");
+    /** Containers with no lid, which even scavengers can take food from. */
+    public static final TagKey<Block> OPEN_CONTAINERS = block("open_containers");
+    /** Containers whose item keeps its contents. Breakers pull the food out but leave the block standing. */
+    public static final TagKey<Block> KEEPS_CONTENTS = block("keeps_contents");
+    /** Never raided or broken. */
+    public static final TagKey<Block> PROTECTED = block("protected");
+
+    /** Food that animals leave alone. */
+    public static final TagKey<Item> IGNORED_FOOD = TagKey.create(Registries.ITEM, id("ignored_food"));
+
+    private HungryTags() {
+    }
+
+    private static TagKey<EntityType<?>> entity(String path) {
+        return TagKey.create(Registries.ENTITY_TYPE, id(path));
+    }
+
+    private static TagKey<Block> block(String path) {
+        return TagKey.create(Registries.BLOCK, id(path));
+    }
+
+    private static ResourceLocation id(String path) {
+        return new ResourceLocation(HungryWilds.MOD_ID, path);
+    }
+}

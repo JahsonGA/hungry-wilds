@@ -1,0 +1,411 @@
+package io.github.hungrywilds.ai;
+
+import io.github.hungrywilds.HungryTags;
+import io.github.hungrywilds.HungryWilds;
+import io.github.hungrywilds.platform.Platform;
+import io.github.hungrywilds.world.Barriers;
+import io.github.hungrywilds.world.FoodFinder;
+import io.github.hungrywilds.world.FoodStore;
+import io.github.hungrywilds.world.FoodTarget;
+import io.github.hungrywilds.world.Foods;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Sends a hungry animal to the nearest food and makes it eat.
+ *
+ * Every animal eats dropped food and food blocks, and takes food from open containers.
+ * Breakers also smash closed containers, and any door in the way.
+ */
+public class FoodRaidGoal extends Goal {
+
+    private static final double SPEED = 1.15D;
+    /** Ticks between bites. */
+    private static final int BITE_TICKS = 24;
+    /** A raid that takes longer than this is given up, in ticks. */
+    private static final int MAX_RAID_TICKS = 20 * 90;
+    /** How long food that couldn't be reached is ignored, in ticks. */
+    private static final long SKIP_TICKS = 20L * 120;
+    private static final int MAX_BARRIERS = 4;
+
+    private final PathfinderMob mob;
+    private final boolean breaker;
+
+    private FoodTarget target;
+    /** The door being smashed on the way, or null. */
+    private BlockPos barrier;
+    private final Set<BlockPos> triedBarriers = new HashSet<>();
+    private final Map<BlockPos, Long> skipUntil = new HashMap<>();
+
+    private int raidTicks;
+    private int workTicks;
+    private int barriersSmashed;
+    private int ticksUntilRepath;
+    private int stuckTicks;
+    /** There is no clear path and nothing to smash, so just get as close as possible. */
+    private boolean lastTry;
+    private Vec3 lastPosition = Vec3.ZERO;
+    private long nextSearch;
+
+    public FoodRaidGoal(PathfinderMob mob, boolean breaker) {
+        this.mob = mob;
+        this.breaker = breaker;
+        setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    // ---- Starting and stopping ----
+
+    @Override
+    public boolean canUse() {
+        long now = mob.level().getGameTime();
+        if (now < nextSearch || mob.getTarget() != null || !HungryMob.isHungry(mob)) {
+            return false;
+        }
+        // The random part spreads the searches of a herd over several ticks
+        nextSearch = now + 100 + mob.getRandom().nextInt(60);
+        skipUntil.values().removeIf(until -> until <= now);
+        target = search();
+        return target != null;
+    }
+
+    private FoodTarget search() {
+        double range = HungryMob.range(mob, HungryWilds.config().smellRange);
+        return FoodFinder.find(level(), mob, breaker, range, skipUntil::containsKey);
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        // Being attacked, or spotting prey, gives the animal a target and ends the raid
+        return target != null && raidTicks < MAX_RAID_TICKS && mob.getTarget() == null && HungryMob.wantsMore(mob);
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void start() {
+        raidTicks = 0;
+        barriersSmashed = 0;
+        triedBarriers.clear();
+        // Doors are looked for around the food, so paths can be longer than the smell range
+        RangeBoost.apply(mob, HungryMob.range(mob, HungryWilds.config().smellRange) + 16.0);
+        goTo(target);
+    }
+
+    @Override
+    public void stop() {
+        clearCracks();
+        if (raidTicks >= MAX_RAID_TICKS && target != null) {
+            skip(target.pos());
+        }
+        target = null;
+        barrier = null;
+        mob.getNavigation().stop();
+        RangeBoost.clear(mob);
+    }
+
+    private void goTo(FoodTarget next) {
+        target = next;
+        barrier = null;
+        lastTry = false;
+        resetProgress();
+    }
+
+    private void resetProgress() {
+        workTicks = 0;
+        stuckTicks = 0;
+        ticksUntilRepath = 0;
+        lastPosition = mob.position();
+    }
+
+    private void skip(BlockPos pos) {
+        skipUntil.put(pos, mob.level().getGameTime() + SKIP_TICKS);
+    }
+
+    /** Gives up on this food and looks for something else. */
+    private void abandon() {
+        skip(target.pos());
+        lookForMore();
+    }
+
+    private void lookForMore() {
+        clearCracks();
+        goTo(search());
+    }
+
+    // ---- Each tick ----
+
+    @Override
+    public void tick() {
+        raidTicks++;
+        if (!isStillThere()) {
+            lookForMore();
+            return;
+        }
+        BlockPos destination = barrier != null ? barrier : destination();
+        mob.getLookControl().setLookAt(Vec3.atCenterOf(destination));
+
+        if (canTouch(destination)) {
+            mob.getNavigation().stop();
+            if (barrier != null) {
+                smashBarrier();
+            } else if (target.item() != null) {
+                eatItem(target.item());
+            } else {
+                workOnBlock(target.pos());
+            }
+        } else {
+            clearCracks();
+            workTicks = 0;
+            walkTo(destination);
+        }
+    }
+
+    private BlockPos destination() {
+        // Dropped food can be pushed around by water or explosions
+        return target.item() != null ? target.item().blockPosition() : target.pos();
+    }
+
+    private boolean isStillThere() {
+        if (target.item() != null) {
+            return target.item().isAlive() && Foods.isFood(target.item().getItem());
+        }
+        // Another animal or player may have got there first. Checking an inventory each tick would be wasteful
+        if (raidTicks % 20 != 0) {
+            return true;
+        }
+        BlockState state = level().getBlockState(target.pos());
+        BlockEntity blockEntity = level().getBlockEntity(target.pos());
+        return Foods.isFoodBlock(state) || blockEntity != null && Foods.hasFood(blockEntity);
+    }
+
+    // ---- Getting there ----
+
+    private void walkTo(BlockPos destination) {
+        if (--ticksUntilRepath <= 0) {
+            ticksUntilRepath = 20;
+            Path path = mob.getNavigation().createPath(destination, 1);
+            if ((path == null || !path.canReach()) && !lastTry) {
+                findAnotherWay();
+                return;
+            }
+            if (path != null) {
+                mob.getNavigation().moveTo(path, SPEED);
+            }
+        }
+        // Moving less than half a block in three seconds means something is in the way
+        if (mob.position().distanceToSqr(lastPosition) > 0.25) {
+            lastPosition = mob.position();
+            stuckTicks = 0;
+        } else if (++stuckTicks > 60) {
+            if (lastTry) {
+                abandon();
+            } else {
+                findAnotherWay();
+            }
+        }
+    }
+
+    /** Called when the way is blocked. Picks a door to smash, or makes one last try to get close enough. */
+    private void findAnotherWay() {
+        if (barrier != null) {
+            triedBarriers.add(barrier);
+            barrier = null;
+        }
+        if (breaker && HungryWilds.config().breakBarriers && barriersSmashed < MAX_BARRIERS
+                && triedBarriers.size() < 8 && Platform.INSTANCE.mayGrief(mob)) {
+            barrier = Barriers.find(level(), mob, destination(), triedBarriers);
+        }
+        lastTry = barrier == null;
+        resetProgress();
+    }
+
+    /** Whether the animal is next to the block with nothing solid in between, so it can't eat through a wall. */
+    private boolean canTouch(BlockPos pos) {
+        Vec3 center = Vec3.atCenterOf(pos);
+        double dx = center.x - mob.getX();
+        double dz = center.z - mob.getZ();
+        double reach = mob.getBbWidth() / 2.0 + 1.6;
+        double height = center.y - mob.getY();
+        if (dx * dx + dz * dz > reach * reach || height < -1.5 || height > mob.getBbHeight() + 1.5) {
+            return false;
+        }
+        BlockHitResult hit = level().clip(new ClipContext(mob.getEyePosition(), center,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob));
+        // The upper half of a door is as good as the lower half
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos)
+                || hit.getBlockPos().equals(pos.above()) && level().getBlockState(pos.above()).is(HungryTags.BARRIERS);
+    }
+
+    // ---- Smashing ----
+
+    private void smashBarrier() {
+        if (!level().getBlockState(barrier).is(HungryTags.BARRIERS)) {
+            barrier = null; // Someone opened up or broke it first
+            resetProgress();
+        } else if (crack(barrier)) {
+            if (Barriers.smash(level(), mob, barrier)) {
+                barriersSmashed++;
+                triedBarriers.clear();
+            } else {
+                triedBarriers.add(barrier);
+            }
+            barrier = null;
+            resetProgress();
+        }
+    }
+
+    /** One tick of breaking a block, with cracks and noise. Returns true once it gives way. */
+    private boolean crack(BlockPos pos) {
+        int needed = Math.max(1, (int) (HungryWilds.config().breakSeconds * 20.0));
+        if (workTicks % 15 == 0) {
+            mob.swing(InteractionHand.MAIN_HAND);
+            level().playSound(null, pos, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.8F, 0.8F);
+        }
+        workTicks++;
+        level().destroyBlockProgress(mob.getId(), pos, Math.min(9, workTicks * 10 / needed));
+        if (workTicks < needed) {
+            return false;
+        }
+        clearCracks();
+        return true;
+    }
+
+    private void clearCracks() {
+        if (workTicks > 0) {
+            // A progress below 0 removes the cracks. The position doesn't matter for that
+            level().destroyBlockProgress(mob.getId(), mob.blockPosition(), -1);
+        }
+    }
+
+    // ---- Eating ----
+
+    private void eatItem(ItemEntity item) {
+        if (++workTicks < BITE_TICKS) {
+            return;
+        }
+        workTicks = 0;
+        ItemStack eaten = item.getItem().copy();
+        eaten.setCount(1);
+        ItemStack left = item.getItem().copy();
+        left.shrink(1);
+        if (left.isEmpty()) {
+            item.discard();
+        } else {
+            item.setItem(left); // A new stack, so that players see the count change
+        }
+        swallow(eaten);
+    }
+
+    private void swallow(ItemStack food) {
+        HungryMob.feed(mob, Foods.value(food));
+        munch();
+        Vec3 mouth = mob.getEyePosition();
+        level().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, food),
+                mouth.x, mouth.y, mouth.z, 6, 0.2, 0.1, 0.2, 0.05);
+    }
+
+    private void munch() {
+        level().playSound(null, mob.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.8F, 0.8F);
+    }
+
+    private void workOnBlock(BlockPos pos) {
+        BlockState state = level().getBlockState(pos);
+        if (Foods.isFoodBlock(state)) {
+            if (++workTicks >= BITE_TICKS) {
+                workTicks = 0;
+                if (Platform.INSTANCE.mayDestroy(mob, pos, state)) {
+                    HungryMob.feed(mob, Foods.eatBlock(level(), pos, state));
+                    munch();
+                } else {
+                    abandon();
+                }
+            }
+            return;
+        }
+        BlockEntity blockEntity = level().getBlockEntity(pos);
+        if (blockEntity == null) {
+            lookForMore();
+        } else if (state.is(HungryTags.OPEN_CONTAINERS)) {
+            if (++workTicks >= BITE_TICKS) {
+                workTicks = 0;
+                takeOne(blockEntity);
+            }
+        } else if (!breaker) {
+            abandon();
+        } else if (crack(pos)) {
+            breakOpen(pos, state, blockEntity);
+        }
+    }
+
+    /** Eats one item straight out of an open container. */
+    private void takeOne(BlockEntity blockEntity) {
+        for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
+            for (int slot = 0; slot < store.size(); slot++) {
+                if (Foods.isFood(store.peek(slot))) {
+                    ItemStack taken = store.take(slot, 1);
+                    if (!taken.isEmpty()) {
+                        swallow(taken);
+                        return;
+                    }
+                }
+            }
+        }
+        abandon(); // Nothing left, or nothing that can be taken out
+    }
+
+    /** Spills the food on the ground, breaks the container, then starts on the food. */
+    private void breakOpen(BlockPos pos, BlockState state, BlockEntity blockEntity) {
+        if (!Platform.INSTANCE.mayDestroy(mob, pos, state)) {
+            abandon();
+            return;
+        }
+        for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
+            for (int slot = 0; slot < store.size(); slot++) {
+                if (Foods.isFood(store.peek(slot))) {
+                    ItemStack taken = store.take(slot, store.peek(slot).getCount());
+                    if (!taken.isEmpty()) {
+                        Block.popResource(level(), pos, taken);
+                    }
+                }
+            }
+        }
+        if (Foods.keepsContents(state)) {
+            skip(pos); // In case it held food that couldn't be taken out
+        } else {
+            level().destroyBlock(pos, true, mob); // Everything else inside drops as if a player broke it
+        }
+        workTicks = 0;
+        lookForMore();
+    }
+
+    private ServerLevel level() {
+        // The mixin only adds this goal on the server
+        return (ServerLevel) mob.level();
+    }
+}

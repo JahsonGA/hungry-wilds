@@ -1,0 +1,107 @@
+package io.github.hungrywilds.ai;
+
+import io.github.hungrywilds.HungryTags;
+import io.github.hungrywilds.HungryWilds;
+import io.github.hungrywilds.config.HungryWildsConfig;
+import io.github.hungrywilds.world.Foods;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.goal.target.TargetGoal;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.entity.player.Player;
+
+/** Makes a hungry predator pick the nearest player or prey animal as its target. Its own attack does the rest. */
+public class HuntGoal extends TargetGoal {
+
+    /** How much a kill lowers hunger. */
+    private static final double KILL_VALUE = 60.0;
+
+    private LivingEntity quarry;
+    private double range = 16.0;
+    private long nextSearch;
+
+    public HuntGoal(PathfinderMob mob) {
+        super(mob, false);
+    }
+
+    @Override
+    public boolean canUse() {
+        long now = mob.level().getGameTime();
+        if (now < nextSearch || mob.getTarget() != null || !HungryMob.isHungry(mob)) {
+            return false;
+        }
+        nextSearch = now + 40 + mob.getRandom().nextInt(20);
+        quarry = findQuarry();
+        return quarry != null;
+    }
+
+    private LivingEntity findQuarry() {
+        HungryWildsConfig config = HungryWilds.config();
+        double base = HungryMob.range(mob, config.huntRange);
+        LivingEntity best = null;
+        double bestDistance = Double.MAX_VALUE;
+
+        if (config.huntPlayers && mob.level().getDifficulty() != Difficulty.PEACEFUL) {
+            for (Player player : mob.level().players()) {
+                double reach = Foods.isCarryingFood(player) ? base * config.carryingFoodMultiplier : base;
+                double distance = mob.distanceToSqr(player);
+                // The test leaves out creative and spectator players, and those the animal can't see
+                if (distance < bestDistance && TargetingConditions.forCombat().range(reach).test(mob, player)) {
+                    best = player;
+                    bestDistance = distance;
+                    range = reach;
+                }
+            }
+        }
+        if (config.huntAnimals) {
+            TargetingConditions conditions = TargetingConditions.forCombat().range(base);
+            for (Mob prey : mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(base, 6.0, base),
+                    HuntGoal::isPrey)) {
+                double distance = mob.distanceToSqr(prey);
+                if (prey != mob && distance < bestDistance && conditions.test(mob, prey)) {
+                    best = prey;
+                    bestDistance = distance;
+                    range = base;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** Pets and animals with a name tag are safe, so a favorite cow can be protected. */
+    private static boolean isPrey(Mob animal) {
+        return animal.getType().is(HungryTags.PREY) && !animal.hasCustomName()
+                && !(animal instanceof TamableAnimal pet && pet.isTame());
+    }
+
+    @Override
+    public void start() {
+        RangeBoost.apply(mob, range);
+        mob.setTarget(quarry);
+        super.start();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        return HungryMob.wantsMore(mob) && super.canContinueToUse();
+    }
+
+    /** Lets prey get a little farther away than where it was spotted before the chase ends. */
+    @Override
+    protected double getFollowDistance() {
+        return range * 1.25;
+    }
+
+    @Override
+    public void stop() {
+        if (quarry != null && quarry.isDeadOrDying() && quarry.getLastHurtByMob() == mob) {
+            HungryMob.feed(mob, KILL_VALUE);
+        }
+        quarry = null;
+        RangeBoost.clear(mob);
+        super.stop();
+    }
+}
