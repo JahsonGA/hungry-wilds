@@ -1,0 +1,51 @@
+Leave bread in a chest by the woods and something will come for it. **Hungry Wilds** gives wild animals a hunger that grows over time. When it gets bad enough, they go looking for food, and your base is where the food is.
+
+**This is an early beta.** Back up your world before adding it.
+
+## What hungry animals do
+
+- **Get hungry:** a fed animal is starving after 20 minutes. They start looking for food at the halfway point.
+- **Steal:** they eat dropped food, food blocks such as cakes and melons, and food in open containers.
+- **Break in:** large animals, such as bears, boars and elephants, smash wooden doors, gates, trapdoors and closed chests. If a doorway is too narrow, they break the wood beside it.
+- **Hunt:** wolves, bears, big cats and other predators attack farm animals and players. They notice you from farther away if you're carrying food.
+- **Struggle in winter:** with Serene Seasons, animals get hungry twice as fast in winter and search farther.
+
+## How to keep your food safe
+
+- Use iron doors. Animals can't break them.
+- Don't leave food lying on the ground or in open containers.
+- Give an animal a name tag or put it on a lead, and it won't raid.
+- Pets and baby animals never raid. Pets and named animals aren't hunted.
+- Loot chests nobody has opened yet are left alone. Shulker boxes, and placed backpacks from Traveler's Backpack and Sophisticated Backpacks, can be emptied but not destroyed.
+
+## Animals
+
+It works with the vanilla polar bear, wolf, fox and farm animals, and with animals from these mods. All of them are optional:
+
+- Naturalist
+- Alex's Mobs
+- [Let's Do] WilderNature and [Let's Do] Meadow
+- Critters n' Crawlers
+- Environmental
+- Faunify
+- Wildlife
+
+The mod doesn't add any new animals. Datapacks can add animals from other mods, or change which blocks count as food.
+
+## Installing
+
+- For Minecraft 1.20.1. Forge, NeoForge and Fabric each have their own file, so pick the one for your loader.
+- On Fabric, you also need Fabric API.
+- Only the server, or the player hosting the world, needs the mod. Friends can join without it.
+
+## Settings
+
+`config/hungrywilds.json5` sets how fast animals get hungry, how far they search and hunt, how long breaking in takes, and whether they attack players or break doors. Restart the game after changing it.
+
+To stop all damage to blocks, use `/gamerule mobGriefing false`.
+
+## Known limits
+
+- Farmer's Delight skillets and stoves aren't raided.
+- On Fabric, containers from some other mods aren't noticed.
+- Not yet tested in large modpacks, or with every mod listed above. If something breaks, please report it with your `latest.log`.
