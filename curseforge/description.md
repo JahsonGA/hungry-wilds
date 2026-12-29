@@ -16,6 +16,8 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 
 ## How to keep your food safe
 
+<div class="spoiler">
+
 - Use iron doors. Animals can't break them.
 - Harvest crops as soon as they're ripe, because seedlings are left alone. A fence stops small animals, but large ones break wooden gates and can reach over the edge.
 - Split your food between places at least 20 blocks apart, or store it more than 8 blocks below the surface.
@@ -24,7 +26,11 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 - Pets and baby animals never raid. Pets and named animals aren't hunted.
 - Loot chests nobody has opened yet are left alone. Shulker boxes, and placed backpacks from Traveler's Backpack and Sophisticated Backpacks, can be emptied but not destroyed.
 
+</div>
+
 ## Animals
+
+<div class="spoiler">
 
 It works with the vanilla polar bear, wolf, fox and farm animals, and with animals from these mods. All of them are optional:
 
@@ -38,6 +44,8 @@ It works with the vanilla polar bear, wolf, fox and farm animals, and with anima
 
 The mod doesn't add any new animals. Datapacks can add animals from other mods, or change which blocks count as food.
 
+</div>
+
 ## Installing
 
 - For Minecraft 1.20.1. Forge, NeoForge and Fabric each have their own file, so pick the one for your loader.
@@ -46,9 +54,13 @@ The mod doesn't add any new animals. Datapacks can add animals from other mods, 
 
 ## Settings
 
+<div class="spoiler">
+
 `config/hungrywilds.json5` sets how fast animals get hungry, how far they search and hunt, how long breaking in takes and how much food counts as a hoard. You can also turn off attacks on players, eating crops, breaking doors, hungry farm animals, hoards drawing animals, and herds. Restart the game after changing it.
 
 To stop all damage to blocks, use `/gamerule mobGriefing false`.
+
+</div>
 
 ## Known limits
 
