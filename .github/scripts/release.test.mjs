@@ -48,15 +48,15 @@ test('a full release needs a beta with exactly the same files', () => {
   assert.equal(plan('stable', '1.0.1v1', ['v1.0.10v1-beta', 'v1.0.0v1-beta'], always).release, false);
 });
 
-test('a new major version archives every older beta, and nothing else', () => {
-  const tags = ['v0.1.0v1-beta', 'v0.10.2v3-beta', 'v0.9.0', 'v1.0.0v1-beta', 'other-beta'];
-  assert.deepEqual(betasToArchive(tags), { major: null, betas: [] });
+test('a full release archives the betas of its version and lower, and nothing newer', () => {
+  const tags = ['v1.0.1v1-beta', 'v0.10.2v3-beta', 'v0.1.0v1-beta', 'v1.0.0v1-beta', 'other-beta'];
   const old = ['v0.1.0v1-beta', 'v0.10.2v3-beta', 'v1.0.0v1-beta'];
-  assert.deepEqual(betasToArchive([...tags, 'v1.0.0', 'v1.1.0v1-beta', 'v1.1.0']), { major: 'v1.0.0', betas: old });
-  // A beta of the next major version changes nothing until its full release
-  assert.deepEqual(betasToArchive([...tags, 'v1.0.0', 'v2.0.0v1-beta']).betas, old);
-  assert.deepEqual(betasToArchive(['v1.1.0v1-beta', 'v1.0.0', 'v2.0.0', 'v10.0.0', 'v9.0.0v1-beta']),
-    { major: 'v10.0.0', betas: ['v1.1.0v1-beta', 'v9.0.0v1-beta'] });
+  assert.deepEqual(betasToArchive(tags), { stable: null, betas: [] });
+  assert.deepEqual(betasToArchive([...tags, 'v1.0.0']), { stable: 'v1.0.0', betas: old });
+  // Patch and minor releases archive their own betas too
+  assert.deepEqual(betasToArchive([...tags, 'v1.0.0', 'v1.0.1', 'v1.1.0v1-beta']), { stable: 'v1.0.1', betas: [...old, 'v1.0.1v1-beta'] });
+  // Versions are compared as numbers: 1.10.0 is newer than 1.9.0
+  assert.deepEqual(betasToArchive(['v1.10.0v1-beta', 'v1.9.0', 'v1.9.0v2-beta']), { stable: 'v1.9.0', betas: ['v1.9.0v2-beta'] });
 });
 
 test('an archived beta points to the full release and keeps its notes', () => {
