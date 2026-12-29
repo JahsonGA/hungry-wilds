@@ -44,6 +44,9 @@ public abstract class MobMixin implements HungryMob {
     @Unique
     private boolean hungrywilds$active;
 
+    @Unique
+    private long hungrywilds$drawnUntil;
+
     @Override
     public float hungrywilds$getHunger() {
         return this.hungrywilds$hunger;
@@ -52,6 +55,16 @@ public abstract class MobMixin implements HungryMob {
     @Override
     public void hungrywilds$setHunger(float hunger) {
         this.hungrywilds$hunger = Mth.clamp(hunger, 0.0F, 100.0F);
+    }
+
+    @Override
+    public long hungrywilds$getDrawnUntil() {
+        return this.hungrywilds$drawnUntil;
+    }
+
+    @Override
+    public void hungrywilds$setDrawnUntil(long gameTime) {
+        this.hungrywilds$drawnUntil = gameTime;
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))

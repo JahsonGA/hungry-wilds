@@ -79,6 +79,23 @@ public final class Foods {
         return false;
     }
 
+    /** How many food items are inside. Like hasFood, it leaves unopened loot chests alone. */
+    public static int countFood(BlockEntity blockEntity) {
+        if (!hasFood(blockEntity)) {
+            return 0;
+        }
+        int count = 0;
+        for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
+            for (int slot = 0; slot < store.size(); slot++) {
+                ItemStack stack = store.peek(slot);
+                if (isFood(stack)) {
+                    count += stack.getCount();
+                }
+            }
+        }
+        return count;
+    }
+
     /** Whether breaking the block would leave its contents inside the item, out of the animal's reach. */
     public static boolean keepsContents(BlockState state) {
         return state.is(HungryTags.KEEPS_CONTENTS)

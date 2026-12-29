@@ -60,6 +60,20 @@ public final class HungryWildsConfig {
     @Comment("Large animals can't break blocks harder than this. Chest 2.5, wooden door 3, iron door 5")
     public double maxBreakHardness = 4.0;
 
+    // ---- Hoards ----
+
+    @Comment("Whether a lot of food stored in one place draws large animals")
+    public boolean hoardsDrawAnimals = true;
+
+    @Comment("Food items stored close together that count as a hoard. Two stacks of bread are 128")
+    public double hoardSize = 128.0;
+
+    @Comment("Chance each minute, in percent, that a hoard brings a large animal. Twice the food doubles it, up to 25")
+    public double hoardChancePercent = 2.0;
+
+    @Comment("No more animals come while this many large ones are already near the hoard")
+    public double hoardMaxAnimals = 3.0;
+
     // ---- Hunting ----
 
     @Comment("Whether hungry predators attack players")
@@ -90,6 +104,9 @@ public final class HungryWildsConfig {
         smellRange = clamp(smellRange, 1, 48);
         breakSeconds = clamp(breakSeconds, 0, 600);
         maxBreakHardness = clamp(maxBreakHardness, 0, 1_000);
+        hoardSize = clamp(hoardSize, 1, 1_000_000);
+        hoardChancePercent = clamp(hoardChancePercent, 0, 25);
+        hoardMaxAnimals = clamp(hoardMaxAnimals, 0, 20);
         huntRange = clamp(huntRange, 1, 48);
         carryingFoodMultiplier = clamp(carryingFoodMultiplier, 1, 4);
         fallbackDamage = clamp(fallbackDamage, 0, 1_000);
@@ -99,6 +116,15 @@ public final class HungryWildsConfig {
     public float hungerPerSecond(boolean winter) {
         double perSecond = 100.0 / (minutesToStarve * 60.0);
         return (float) (winter ? perSecond * winterHungerMultiplier : perSecond);
+    }
+
+    /** The chance from 0 to 1 that a hoard brings an animal this minute. */
+    public double hoardChance(int food, boolean winter) {
+        if (food < hoardSize) {
+            return 0.0;
+        }
+        double percent = hoardChancePercent * food / hoardSize * (winter ? winterHungerMultiplier : 1.0);
+        return Math.min(percent, 25.0) / 100.0;
     }
 
     public double range(double base, boolean winter) {

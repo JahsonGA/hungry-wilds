@@ -2,6 +2,7 @@ package io.github.hungrywilds.ai;
 
 import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
+import io.github.hungrywilds.world.Hoards;
 import io.github.hungrywilds.world.Seasons;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -14,6 +15,22 @@ public interface HungryMob {
     float hungrywilds$getHunger();
 
     void hungrywilds$setHunger(float hunger);
+
+    /** Game time until which the animal smells a hoard of food. Not saved, because hoards are checked every minute. */
+    long hungrywilds$getDrawnUntil();
+
+    void hungrywilds$setDrawnUntil(long gameTime);
+
+    static void drawToHoard(Mob mob, int ticks) {
+        ((HungryMob) mob).hungrywilds$setDrawnUntil(mob.level().getGameTime() + ticks);
+    }
+
+    /** How far the animal smells food right now, in blocks. */
+    static double smellRange(Mob mob) {
+        double range = range(mob, HungryWilds.config().smellRange);
+        boolean drawn = mob.level().getGameTime() < ((HungryMob) mob).hungrywilds$getDrawnUntil();
+        return drawn ? Math.max(range, Hoards.DRAW_RADIUS) : range;
+    }
 
     static float hunger(Mob mob) {
         return ((HungryMob) mob).hungrywilds$getHunger();

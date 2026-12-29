@@ -3,6 +3,7 @@ package io.github.hungrywilds.gametest;
 import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HungryMob;
+import io.github.hungrywilds.world.Hoards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -60,6 +62,8 @@ public final class ModGameTests {
         add(tests, "pack_runs_out_of_food", 900, ModGameTests::packRunsOutOfFood);
         add(tests, "rabbit_eats_ripe_crops", 1500, ModGameTests::rabbitEatsRipeCrops);
         add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
+        add(tests, "hoard_brings_a_bear", 2400, ModGameTests::hoardBringsABear);
+        add(tests, "small_store_is_no_hoard", 100, ModGameTests::smallStoreIsNoHoard);
         add(tests, "wolf_hunts_pig", 1500, ModGameTests::wolfHuntsPig);
         add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
         add(tests, "named_bear_does_nothing", 900, ModGameTests::namedBearDoesNothing);
@@ -163,6 +167,37 @@ public final class ModGameTests {
                     () -> "The bear ate the wheat");
             helper.succeed();
         });
+    }
+
+    // ---- Hoards ----
+
+    /** The bear appears farther away than animals normally smell food, and still has to find its way to the chest. */
+    private static void hoardBringsABear(GameTestHelper helper) {
+        prepare(helper);
+        chest(helper, MIDDLE, 64);
+        chest(helper, MIDDLE.east(3), 64);
+        ServerLevel level = helper.getLevel();
+        List<Hoards.Hoard> hoards = Hoards.find(level, helper.absolutePos(MIDDLE));
+        helper.assertTrue(hoards.size() == 1 && hoards.get(0).food() == 128, "Found " + hoards);
+        BlockPos hoard = hoards.get(0).pos();
+        Mob bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.random);
+        helper.assertTrue(bear != null, "No bear came");
+        double distance = Math.sqrt(bear.distanceToSqr(Vec3.atCenterOf(hoard)));
+        helper.assertTrue(distance > 24, "The bear appeared only " + distance + " blocks away");
+        helper.assertTrue(Hoards.draw(level, hoard) == 1, "The bear isn't counted as near the hoard");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!helper.getBlockState(MIDDLE).is(Blocks.CHEST)
+                    || !helper.getBlockState(MIDDLE.east(3)).is(Blocks.CHEST), "Both chests are still there");
+            assertAte(helper, bear);
+        });
+    }
+
+    private static void smallStoreIsNoHoard(GameTestHelper helper) {
+        prepare(helper);
+        chest(helper, MIDDLE, 64);
+        List<Hoards.Hoard> hoards = Hoards.find(helper.getLevel(), helper.absolutePos(MIDDLE));
+        helper.assertTrue(hoards.isEmpty(), "One stack of bread counted as a hoard: " + hoards);
+        helper.succeed();
     }
 
     // ---- Hunting ----

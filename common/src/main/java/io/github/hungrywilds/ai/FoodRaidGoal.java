@@ -99,8 +99,7 @@ public class FoodRaidGoal extends Goal {
     }
 
     private FoodTarget search() {
-        double range = HungryMob.range(mob, HungryWilds.config().smellRange);
-        return FoodFinder.find(level(), mob, breaker, eatsCrops(), range, skipUntil::containsKey);
+        return FoodFinder.find(level(), mob, breaker, eatsCrops(), HungryMob.smellRange(mob), skipUntil::containsKey);
     }
 
     private boolean eatsCrops() {
@@ -124,7 +123,7 @@ public class FoodRaidGoal extends Goal {
         barriersSmashed = 0;
         triedBarriers.clear();
         // Doors are looked for around the food, so paths can be longer than the smell range
-        RangeBoost.apply(mob, HungryMob.range(mob, HungryWilds.config().smellRange) + 16.0);
+        RangeBoost.apply(mob, HungryMob.smellRange(mob) + 16.0);
         goTo(target);
     }
 

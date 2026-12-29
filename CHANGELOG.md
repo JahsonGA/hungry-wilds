@@ -13,6 +13,7 @@ First version.
 - Hungry animals eat dropped food, food blocks, and food in open containers.
 - Plant eaters such as moose, deer, elephants and boars graze ripe crops down to seedlings, which grow back.
 - Large animals also break chests, wooden doors, gates and trapdoors to reach food. Iron doors stop them.
+- Storing a lot of food in one place draws large animals that live in the area. The more food, the more often one turns up.
 - Hungry predators hunt farm animals and players, and notice players carrying food from farther away.
 - Pets, babies, and animals with a name tag or on a lead don't take part.
 - Works with animals from Naturalist, Alex's Mobs, Let's Do Wilder Nature and Meadow, Critters n' Crawlers, Environmental, Faunify and Wildlife. None of them is required.
