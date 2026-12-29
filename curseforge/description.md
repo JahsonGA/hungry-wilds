@@ -2,15 +2,15 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 
 ## What hungry animals do
 
-- **Get hungry:** a fed animal is starving after 20 minutes. They start looking for food at the halfway point.
-- **Steal:** they eat dropped food, food blocks such as cakes and melons, and food in open containers.
-- **Graze your fields:** moose, deer, elephants, boars and other plant eaters eat ripe crops down to seedlings. The plants grow back, but the harvest is gone. Wheat and hay bales aren't safe either.
-- **Farm animals too:** cows, pigs, sheep, goats and chickens get hungry and eat ripe crops, food blocks and dropped food. They never break doors or chests, and they still follow you when you hold out their food.
-- **Break in:** large animals, such as bears, boars and elephants, smash wooden doors, gates, trapdoors and closed chests. If a doorway is too narrow, they break the wood beside it.
-- **Come for your hoard:** storing two or more stacks of food in one place draws large animals that live in the area. The more you store, the more often one turns up.
-- **Move in herds:** bison, deer, elephants, cattle, wolves and others stay together. Wild herds and packs travel, and two or three may come for your hoard at once.
-- **Hunt:** wolves, bears, big cats and other predators attack farm animals and players. They notice you from farther away if you're carrying food.
-- **Struggle in winter:** with Serene Seasons, animals get hungry twice as fast in winter and search farther.
+- A fed animal is starving after 20 minutes. It starts looking for food at the halfway point.
+- They eat dropped food, food blocks such as cakes and melons, and food in open containers.
+- Moose, deer, elephants, boars and other plant eaters eat ripe crops down to seedlings. The plants grow back, but the harvest is gone. Wheat and hay bales aren't safe either.
+- Cows, pigs, sheep, goats and chickens get hungry too. They eat ripe crops, food blocks and dropped food. They never break doors or chests, and they still follow you when you hold out their food.
+- Large animals, such as bears, boars and elephants, smash wooden doors, gates, trapdoors and closed chests. If a doorway is too narrow, they break the wood beside it.
+- Storing two or more stacks of food in one place draws large animals that live in the area. The more you store, the more often one turns up.
+- Bison, deer, elephants, cattle, wolves and others stay together in groups. Wild herds and packs travel, and two or three may come for your hoard at once.
+- Wolves, bears, big cats and other predators attack farm animals and players. They notice you from farther away if you're carrying food.
+- With Serene Seasons, animals get hungry twice as fast in winter and search farther.
 
 ## How to keep your food safe
 
