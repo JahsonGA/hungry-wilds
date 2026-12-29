@@ -39,7 +39,7 @@ import java.util.Set;
  * Sends a hungry animal to the nearest food and makes it eat.
  *
  * Every animal eats dropped food and food blocks, and takes food from open containers.
- * Breakers also smash closed containers, and any door in the way.
+ * Breakers also smash closed containers, and any door in the way. Crop eaters also graze ripe crops.
  */
 public class FoodRaidGoal extends Goal {
 
@@ -56,6 +56,7 @@ public class FoodRaidGoal extends Goal {
 
     private final PathfinderMob mob;
     private final boolean breaker;
+    private final boolean cropEater;
 
     private FoodTarget target;
     /** The door being smashed on the way, or null. */
@@ -75,9 +76,10 @@ public class FoodRaidGoal extends Goal {
     private Vec3 lastPosition = Vec3.ZERO;
     private long nextSearch;
 
-    public FoodRaidGoal(PathfinderMob mob, boolean breaker) {
+    public FoodRaidGoal(PathfinderMob mob, boolean breaker, boolean cropEater) {
         this.mob = mob;
         this.breaker = breaker;
+        this.cropEater = cropEater;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -98,7 +100,11 @@ public class FoodRaidGoal extends Goal {
 
     private FoodTarget search() {
         double range = HungryMob.range(mob, HungryWilds.config().smellRange);
-        return FoodFinder.find(level(), mob, breaker, range, skipUntil::containsKey);
+        return FoodFinder.find(level(), mob, breaker, eatsCrops(), range, skipUntil::containsKey);
+    }
+
+    private boolean eatsCrops() {
+        return cropEater && HungryWilds.config().eatCrops;
     }
 
     @Override
@@ -212,7 +218,8 @@ public class FoodRaidGoal extends Goal {
         }
         BlockState state = level().getBlockState(target.pos());
         BlockEntity blockEntity = level().getBlockEntity(target.pos());
-        return Foods.isFoodBlock(state) || blockEntity != null && Foods.hasFood(blockEntity);
+        return Foods.isFoodBlock(state) || eatsCrops() && Foods.isRipeCrop(state)
+                || blockEntity != null && Foods.hasFood(blockEntity);
     }
 
     // ---- Getting there ----
@@ -376,11 +383,12 @@ public class FoodRaidGoal extends Goal {
 
     private void workOnBlock(BlockPos pos) {
         BlockState state = level().getBlockState(pos);
-        if (Foods.isFoodBlock(state)) {
+        boolean crop = eatsCrops() && Foods.isRipeCrop(state);
+        if (crop || Foods.isFoodBlock(state)) {
             if (++workTicks >= BITE_TICKS) {
                 workTicks = 0;
                 if (Platform.INSTANCE.mayDestroy(mob, pos, state)) {
-                    HungryMob.feed(mob, Foods.eatBlock(level(), pos, state));
+                    HungryMob.feed(mob, crop ? Foods.eatCrop(level(), pos, state) : Foods.eatBlock(level(), pos, state));
                     munch();
                 } else {
                     abandon(SKIP_TICKS);

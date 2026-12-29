@@ -24,8 +24,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -56,6 +58,8 @@ public final class ModGameTests {
         add(tests, "bear_goes_around_to_door", 1700, ModGameTests::bearGoesAroundToDoor);
         add(tests, "iron_door_holds", 1700, ModGameTests::ironDoorHolds);
         add(tests, "pack_runs_out_of_food", 900, ModGameTests::packRunsOutOfFood);
+        add(tests, "rabbit_eats_ripe_crops", 1500, ModGameTests::rabbitEatsRipeCrops);
+        add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
         add(tests, "wolf_hunts_pig", 1500, ModGameTests::wolfHuntsPig);
         add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
         add(tests, "named_bear_does_nothing", 900, ModGameTests::namedBearDoesNothing);
@@ -124,6 +128,39 @@ public final class ModGameTests {
         }
         helper.runAfterDelay(800, () -> {
             helper.assertItemEntityNotPresent(Items.BREAD, MIDDLE, 12);
+            helper.succeed();
+        });
+    }
+
+    /** Ripe plants are grazed down to seedlings. Young ones are left to grow. */
+    private static void rabbitEatsRipeCrops(GameTestHelper helper) {
+        prepare(helper);
+        BlockPos wheat = MIDDLE;
+        BlockPos berries = MIDDLE.east(3);
+        BlockPos young = MIDDLE.west(2);
+        plant(helper, wheat, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        plant(helper, berries, Blocks.GRASS_BLOCK,
+                Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3));
+        plant(helper, young, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 3));
+        Mob rabbit = hungry(helper, EntityType.RABBIT, new BlockPos(7, 2, 12));
+        helper.succeedWhen(() -> {
+            helper.assertBlockState(wheat, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) < 3,
+                    () -> "The wheat wasn't grazed down to a seedling");
+            helper.assertBlockState(berries, state -> state.is(Blocks.SWEET_BERRY_BUSH)
+                    && state.getValue(SweetBerryBushBlock.AGE) < 3, () -> "The berries weren't eaten");
+            helper.assertBlockState(young, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) >= 3,
+                    () -> "The young wheat was eaten too");
+            assertAte(helper, rabbit);
+        });
+    }
+
+    private static void bearIgnoresCrops(GameTestHelper helper) {
+        prepare(helper);
+        plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(8, 2, 12));
+        helper.runAfterDelay(600, () -> {
+            helper.assertBlockState(MIDDLE, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) == 7,
+                    () -> "The bear ate the wheat");
             helper.succeed();
         });
     }
@@ -210,6 +247,11 @@ public final class ModGameTests {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
             }
         }
+    }
+
+    private static void plant(GameTestHelper helper, BlockPos pos, Block soil, BlockState crop) {
+        helper.setBlock(pos.below(), soil);
+        helper.setBlock(pos, crop);
     }
 
     private static void chest(GameTestHelper helper, BlockPos pos, int bread) {

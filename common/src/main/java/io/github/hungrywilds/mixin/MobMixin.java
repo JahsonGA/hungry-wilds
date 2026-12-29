@@ -64,7 +64,7 @@ public abstract class MobMixin implements HungryMob {
         // Start at a random point so that a whole pack doesn't get hungry at the same moment
         this.hungrywilds$hunger = mob.getRandom().nextFloat() * 50.0F;
 
-        this.goalSelector.addGoal(3, new FoodRaidGoal(mob, type.is(HungryTags.BREAKERS)));
+        this.goalSelector.addGoal(3, new FoodRaidGoal(mob, type.is(HungryTags.BREAKERS), type.is(HungryTags.CROP_EATERS)));
         if (type.is(HungryTags.PREDATORS)) {
             // Priority 5 leaves the animal's own reasons to fight, such as being hit, in charge
             this.targetSelector.addGoal(5, new HuntGoal(mob));

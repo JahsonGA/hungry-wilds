@@ -11,6 +11,7 @@ First version.
 
 - Wild animals get hungry over 20 minutes, and twice as fast in winter with Serene Seasons.
 - Hungry animals eat dropped food, food blocks, and food in open containers.
+- Plant eaters such as moose, deer, elephants and boars graze ripe crops down to seedlings, which grow back.
 - Large animals also break chests, wooden doors, gates and trapdoors to reach food. Iron doors stop them.
 - Hungry predators hunt farm animals and players, and notice players carrying food from farther away.
 - Pets, babies, and animals with a name tag or on a lead don't take part.

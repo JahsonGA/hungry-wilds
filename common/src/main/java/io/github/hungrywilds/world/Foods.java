@@ -9,6 +9,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,6 +29,8 @@ public final class Foods {
 
     /** Nutrition of one bite or serving, about the same as a slice of pie. */
     private static final int BITE_NUTRITION = 4;
+    /** Nutrition of one crop plant. A starving animal clears about eight of them. */
+    private static final int CROP_NUTRITION = 3;
     /** Nutrition of a whole block with no bites, such as a crate of carrots. */
     private static final int WHOLE_BLOCK_NUTRITION = 15;
 
@@ -115,6 +120,36 @@ public final class Foods {
         }
         level.destroyBlock(pos, false);
         return WHOLE_BLOCK_NUTRITION * HungryWilds.config().hungerPerNutrition;
+    }
+
+    // ---- Crops ----
+
+    /**
+     * Whether this is a crop worth eating. Seedlings aren't, so a field that was just grazed or planted is left to grow.
+     * Nearly every crop, from other mods too, is a CropBlock like wheat. The tag adds plants that aren't.
+     */
+    public static boolean isRipeCrop(BlockState state) {
+        if (state.getBlock() instanceof CropBlock crop) {
+            return crop.isMaxAge(state) && property(state, "age") != null;
+        }
+        if (!state.is(HungryTags.CROPS)) {
+            return false;
+        }
+        IntegerProperty age = property(state, "age");
+        return age != null && state.getValue(age).equals(Collections.max(age.getPossibleValues()));
+    }
+
+    /**
+     * Grazes a ripe crop down to a seedling. The harvest is lost, but the plant grows back.
+     *
+     * @return how much hunger that takes away
+     */
+    public static double eatCrop(Level level, BlockPos pos, BlockState state) {
+        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
+        IntegerProperty age = property(state, "age");
+        // Changing only the age keeps the rest of the plant as it was, such as the rope a tomato vine climbs
+        level.setBlockAndUpdate(pos, state.setValue(age, Collections.min(age.getPossibleValues())));
+        return CROP_NUTRITION * HungryWilds.config().hungerPerNutrition;
     }
 
     /** Finds a property by name, so that blocks from other mods work without depending on them. */

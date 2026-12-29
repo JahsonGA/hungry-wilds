@@ -26,7 +26,8 @@ public interface HungryMob {
     }
 
     static boolean takesPart(EntityType<?> type) {
-        return type.is(HungryTags.PREDATORS) || type.is(HungryTags.BREAKERS) || type.is(HungryTags.SCAVENGERS);
+        return type.is(HungryTags.PREDATORS) || type.is(HungryTags.BREAKERS) || type.is(HungryTags.SCAVENGERS)
+                || type.is(HungryTags.CROP_EATERS);
     }
 
     /** Whether the animal should start looking for food. */

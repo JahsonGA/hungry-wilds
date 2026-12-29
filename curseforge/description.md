@@ -6,6 +6,7 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 
 - **Get hungry:** a fed animal is starving after 20 minutes. They start looking for food at the halfway point.
 - **Steal:** they eat dropped food, food blocks such as cakes and melons, and food in open containers.
+- **Graze your fields:** moose, deer, elephants, boars and other plant eaters eat ripe crops down to seedlings. The plants grow back, but the harvest is gone.
 - **Break in:** large animals, such as bears, boars and elephants, smash wooden doors, gates, trapdoors and closed chests. If a doorway is too narrow, they break the wood beside it.
 - **Hunt:** wolves, bears, big cats and other predators attack farm animals and players. They notice you from farther away if you're carrying food.
 - **Struggle in winter:** with Serene Seasons, animals get hungry twice as fast in winter and search farther.
@@ -13,6 +14,7 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 ## How to keep your food safe
 
 - Use iron doors. Animals can't break them.
+- Harvest crops as soon as they're ripe, because seedlings are left alone. A fence stops small animals, but large ones break wooden gates and can reach over the edge.
 - Don't leave food lying on the ground or in open containers.
 - Give an animal a name tag or put it on a lead, and it won't raid.
 - Pets and baby animals never raid. Pets and named animals aren't hunted.
@@ -40,7 +42,7 @@ The mod doesn't add any new animals. Datapacks can add animals from other mods, 
 
 ## Settings
 
-`config/hungrywilds.json5` sets how fast animals get hungry, how far they search and hunt, how long breaking in takes, and whether they attack players or break doors. Restart the game after changing it.
+`config/hungrywilds.json5` sets how fast animals get hungry, how far they search and hunt, how long breaking in takes, and whether they attack players, eat crops or break doors. Restart the game after changing it.
 
 To stop all damage to blocks, use `/gamerule mobGriefing false`.
 

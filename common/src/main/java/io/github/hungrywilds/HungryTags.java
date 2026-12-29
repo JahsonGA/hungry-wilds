@@ -16,11 +16,15 @@ public final class HungryTags {
     public static final TagKey<EntityType<?>> BREAKERS = entity("breakers");
     /** Smaller animals: they take dropped food, food blocks and food in open containers, but break nothing. */
     public static final TagKey<EntityType<?>> SCAVENGERS = entity("scavengers");
+    /** Wild plant eaters: they graze ripe crops as well as taking what scavengers take. Breakers can be both. */
+    public static final TagKey<EntityType<?>> CROP_EATERS = entity("crop_eaters");
     /** Hunted by predators. */
     public static final TagKey<EntityType<?>> PREY = entity("prey");
 
     /** Blocks that are food themselves, such as cakes, pies, feasts and crates. */
     public static final TagKey<Block> FOOD_BLOCKS = block("food_blocks");
+    /** Plants that crop eaters graze once ripe, on top of everything that grows like wheat. They need an "age". */
+    public static final TagKey<Block> CROPS = block("crops");
     /** Doors, gates and trapdoors that breakers smash. */
     public static final TagKey<Block> BARRIERS = block("barriers");
     /** Walls that a wide breaker may knock out beside a door. */
