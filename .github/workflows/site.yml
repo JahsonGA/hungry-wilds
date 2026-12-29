@@ -61,7 +61,7 @@ jobs:
             world=$(yq '.world // ""' portal.yml)
             status=$(yq '.status // ""' portal.yml)
             if [ "$show" = "false" ]; then echo "- portal.yml says show: false, so the site leaves this repo off." >> "$GITHUB_STEP_SUMMARY"; fi
-            case "$world" in foundry|code) ;; *) warn "portal.yml: world must be foundry or code (it is '$world').";; esac
+            case "$world" in foundry|mod|code) ;; *) warn "portal.yml: world must be foundry, mod or code (it is '$world').";; esac
             case "$status" in active|beta|"") ;; *) warn "portal.yml: status must be active or beta (it is '$status').";; esac
             if grep -q '__[A-Z]*__' portal.yml; then warn "portal.yml still has template placeholders."; fi
           else
