@@ -279,12 +279,9 @@ public class FoodRaidGoal extends Goal {
 
     /** A path to a spot right next to the destination, or as close as the animal can get. */
     private Path findPath(BlockPos destination) {
-        if (barrier == null && target.item() != null) {
-            return mob.getNavigation().createPath(destination, 1); // Food on the ground can be stood on
-        }
         // The game tracks a wide animal by the block at its low x and z corner. Coming from the west or north, that
-        // corner is still two or more blocks away when the animal's body already touches a door or chest.
-        // Aiming at the shifted positions as well makes every side count as next to the block
+        // corner is still two or more blocks away when the animal's body already touches a door, a chest or food on the ground.
+        // Aiming at the shifted positions as well makes every side count as next to it
         int width = Mth.floor(mob.getBbWidth() + 1.0F); // The same sum the game's pathfinding uses
         Set<BlockPos> spots = new HashSet<>();
         for (int x = 0; x < width; x++) {
