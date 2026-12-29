@@ -232,7 +232,7 @@ public class FoodRaidGoal extends Goal {
                 // The game gives no path at all while an animal is in the air, for example after a jump or a hit.
                 // That says nothing about the way ahead, so try again shortly. The check below ends it if it lasts
                 ticksUntilRepath = 5;
-            } else if (!path.canReach() && !lastTry) {
+            } else if (!path.canReach() && !lastTry && !isFirstLeg(path, destination)) {
                 findAnotherWay();
                 return;
             } else {
@@ -257,6 +257,18 @@ public class FoodRaidGoal extends Goal {
                 findAnotherWay();
             }
         }
+    }
+
+    /**
+     * Whether an unfinished path is just the first part of a long walk. The game only searches so much ground at a
+     * time, so far from the food a path can end early with nothing in the way. Following it and looking again from
+     * there is right as long as it brings the animal a good bit closer.
+     */
+    private boolean isFirstLeg(Path path, BlockPos destination) {
+        double distance = Math.sqrt(mob.blockPosition().distSqr(destination));
+        return distance > 16.0 && Math.sqrt(path.getTarget().distSqr(destination)) < 4.0
+                && path.getEndNode() != null
+                && Math.sqrt(path.getEndNode().asBlockPos().distSqr(destination)) < distance - 6.0;
     }
 
     /** A path to a spot right next to the destination, or as close as the animal can get. */

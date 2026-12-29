@@ -176,6 +176,7 @@ public final class ModGameTests {
         prepare(helper);
         chest(helper, MIDDLE, 64);
         chest(helper, MIDDLE.east(3), 64);
+        steps(helper);
         ServerLevel level = helper.getLevel();
         List<Hoards.Hoard> hoards = Hoards.find(level, helper.absolutePos(MIDDLE));
         helper.assertTrue(hoards.size() == 1 && hoards.get(0).food() == 128, "Found " + hoards);
@@ -187,7 +188,8 @@ public final class ModGameTests {
         helper.assertTrue(Hoards.draw(level, hoard) == 1, "The bear isn't counted as near the hoard");
         helper.succeedWhen(() -> {
             helper.assertTrue(!helper.getBlockState(MIDDLE).is(Blocks.CHEST)
-                    || !helper.getBlockState(MIDDLE.east(3)).is(Blocks.CHEST), "Both chests are still there");
+                    || !helper.getBlockState(MIDDLE.east(3)).is(Blocks.CHEST), "Both chests are still there, bear at "
+                    + helper.relativePos(bear.blockPosition()) + ", hunger " + HungryMob.hunger(bear));
             assertAte(helper, bear);
         });
     }
@@ -280,6 +282,21 @@ public final class ModGameTests {
         for (int x = 0; x < 24; x++) {
             for (int z = 0; z < 24; z++) {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
+            }
+        }
+    }
+
+    /** The test floor is a few blocks above the ground around it. This makes a way up on every side. */
+    private static void steps(GameTestHelper helper) {
+        for (int down = 1; down <= 4; down++) {
+            for (int x = -down; x < 24 + down; x++) {
+                for (int z = -down; z < 24 + down; z++) {
+                    BlockPos pos = new BlockPos(x, 1 - down, z);
+                    boolean edge = x == -down || z == -down || x == 23 + down || z == 23 + down;
+                    if (edge && helper.getBlockState(pos).isAir()) {
+                        helper.setBlock(pos, Blocks.STONE);
+                    }
+                }
             }
         }
     }
