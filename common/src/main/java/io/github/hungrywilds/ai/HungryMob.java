@@ -7,6 +7,8 @@ import io.github.hungrywilds.world.Seasons;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.player.Player;
 
 /** Added to every mob by a mixin. Only animals in the Hungry Wilds tags use it. */
 public interface HungryMob {
@@ -23,6 +25,18 @@ public interface HungryMob {
 
     static void drawToHoard(Mob mob, int ticks) {
         ((HungryMob) mob).hungrywilds$setDrawnUntil(mob.level().getGameTime() + ticks);
+    }
+
+    /**
+     * Whether a player close by is holding out food this animal follows, such as wheat for a cow. Without this, a
+     * hungry herd couldn't be led anywhere.
+     */
+    static boolean isTempted(Mob mob) {
+        if (!(mob instanceof Animal animal)) {
+            return false;
+        }
+        Player player = mob.level().getNearestPlayer(mob, 10.0);
+        return player != null && (animal.isFood(player.getMainHandItem()) || animal.isFood(player.getOffhandItem()));
     }
 
     /** How far the animal smells food right now, in blocks. */

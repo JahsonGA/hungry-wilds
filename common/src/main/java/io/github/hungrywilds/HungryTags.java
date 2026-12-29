@@ -20,6 +20,8 @@ public final class HungryTags {
     public static final TagKey<EntityType<?>> CROP_EATERS = entity("crop_eaters");
     /** Livestock: they eat what crop eaters eat, unless that is turned off in the settings. */
     public static final TagKey<EntityType<?>> FARM_ANIMALS = entity("farm_animals");
+    /** Stay together with others of their kind, as a herd or a pack. */
+    public static final TagKey<EntityType<?>> HERDS = entity("herds");
     /** Hunted by predators. */
     public static final TagKey<EntityType<?>> PREY = entity("prey");
 

@@ -15,6 +15,7 @@ First version.
 - Large animals also break chests, wooden doors, gates and trapdoors to reach food. Iron doors stop them.
 - Cows, pigs, sheep, goats and chickens get hungry too, and eat ripe crops, food blocks and dropped food. This can be turned off.
 - Storing a lot of food in one place draws large animals that live in the area. The more food, the more often one turns up.
+- Animals such as bison, deer, elephants, cattle and wolves stay together as a herd or pack. Wild ones travel, and come to a hoard as a group.
 - Hungry predators hunt farm animals and players, and notice players carrying food from farther away.
 - Pets, babies, and animals with a name tag or on a lead don't take part.
 - Works with animals from Naturalist, Alex's Mobs, Let's Do Wilder Nature and Meadow, Critters n' Crawlers, Environmental, Faunify and Wildlife. None of them is required.

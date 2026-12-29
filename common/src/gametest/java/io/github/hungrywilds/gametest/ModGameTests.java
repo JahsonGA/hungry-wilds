@@ -72,6 +72,10 @@ public final class ModGameTests {
         add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
         add(tests, "hoard_brings_a_bear", 2400, ModGameTests::hoardBringsABear);
         add(tests, "small_store_is_no_hoard", 100, ModGameTests::smallStoreIsNoHoard);
+        add(tests, "cows_come_together", 1200, helper -> comeTogether(helper, EntityType.COW));
+        add(tests, "wolves_come_together", 1200, helper -> comeTogether(helper, EntityType.WOLF));
+        add(tests, "wolf_pack_travels", 6000, ModGameTests::wolfPackTravels);
+        add(tests, "herds_come_to_hoards_as_a_group", 100, ModGameTests::herdsComeToHoardsAsAGroup);
         add(tests, "wolf_hunts_pig", 1500, ModGameTests::wolfHuntsPig);
         add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
         add(tests, "named_bear_does_nothing", 900, ModGameTests::namedBearDoesNothing);
@@ -243,6 +247,59 @@ public final class ModGameTests {
         helper.succeed();
     }
 
+    // ---- Herds ----
+
+    /** Four animals in the corners, about 20 blocks apart, gather around the leader and stay there. */
+    private static void comeTogether(GameTestHelper helper, EntityType<? extends Mob> type) {
+        prepare(helper);
+        wall(helper);
+        List<Mob> herd = new ArrayList<>();
+        for (BlockPos corner : List.of(new BlockPos(2, 2, 2), new BlockPos(21, 2, 2), new BlockPos(2, 2, 21),
+                new BlockPos(21, 2, 21))) {
+            herd.add(calm(helper, type, corner));
+        }
+        helper.succeedWhen(() -> assertTogether(helper, herd, 11));
+    }
+
+    /** The pack goes somewhere by itself, and nobody is left behind. */
+    private static void wolfPackTravels(GameTestHelper helper) {
+        prepare(helper);
+        steps(helper);
+        List<Mob> pack = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            pack.add(calm(helper, EntityType.WOLF, MIDDLE.east(i * 2)));
+        }
+        Vec3 start = pack.get(0).position();
+        helper.succeedWhen(() -> {
+            for (Mob wolf : pack) {
+                ((HungryMob) wolf).hungrywilds$setHunger(0); // So that it isn't looking for food that moves them
+                helper.assertTrue(!wolf.position().closerThan(start, 14), "A wolf is still where it started");
+            }
+            assertTogether(helper, pack, 14);
+        });
+    }
+
+    private static void herdsComeToHoardsAsAGroup(GameTestHelper helper) {
+        prepare(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos hoard = helper.absolutePos(MIDDLE);
+        List<Mob> wolves = Hoards.spawnGroupNear(level, hoard, EntityType.WOLF, 3, level.random);
+        helper.assertTrue(wolves.size() == 2 || wolves.size() == 3, wolves.size() + " wolves came");
+        assertTogether(helper, wolves, 8);
+        int one = Hoards.spawnGroupNear(level, hoard, EntityType.WOLF, 1, level.random).size();
+        helper.assertTrue(one == 1, "Room for one, but " + one + " came");
+        int bears = Hoards.spawnGroupNear(level, hoard, EntityType.POLAR_BEAR, 3, level.random).size();
+        helper.assertTrue(bears == 1, "Bears live alone, but " + bears + " came");
+        helper.succeed();
+    }
+
+    private static void assertTogether(GameTestHelper helper, List<Mob> herd, double distance) {
+        for (Mob mob : herd) {
+            double away = mob.distanceTo(herd.get(0));
+            helper.assertTrue(away <= distance, "One is " + away + " blocks from the leader");
+        }
+    }
+
     // ---- Hunting ----
 
     private static void wolfHuntsPig(GameTestHelper helper) {
@@ -378,6 +435,25 @@ public final class ModGameTests {
         mob.setBaby(false); // Some animals spawn as babies at random, and those never raid
         ((HungryMob) mob).hungrywilds$setHunger(100);
         return mob;
+    }
+
+    /** A grown animal that isn't hungry. */
+    private static Mob calm(GameTestHelper helper, EntityType<? extends Mob> type, BlockPos pos) {
+        Mob mob = hungry(helper, type, pos);
+        ((HungryMob) mob).hungrywilds$setHunger(0);
+        return mob;
+    }
+
+    /** A wall around the test floor, so that animals can't fall off. */
+    private static void wall(GameTestHelper helper) {
+        for (int i = 0; i < 24; i++) {
+            for (int y = 2; y < 4; y++) {
+                for (BlockPos pos : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, 23), new BlockPos(0, y, i),
+                        new BlockPos(23, y, i))) {
+                    helper.setBlock(pos, Blocks.STONE);
+                }
+            }
+        }
     }
 
     /** A player in survival mode. The game has its own stand-in for tests, but Forge can't log that one in. */

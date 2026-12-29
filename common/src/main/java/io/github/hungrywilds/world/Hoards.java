@@ -73,7 +73,8 @@ public final class Hoards {
                     && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
                 EntityType<?> type = pickAnimal(level, hoard.pos(), level.random);
                 if (type != null) {
-                    spawnNear(level, hoard.pos(), type, level.random);
+                    int room = Mth.ceil(HungryWilds.config().hoardMaxAnimals - nearby);
+                    spawnGroupNear(level, hoard.pos(), type, room, level.random);
                 }
             }
         }
@@ -188,30 +189,58 @@ public final class Hoards {
         return null;
     }
 
+    /** Brings one animal, or two or three if it is a kind that lives in herds. Never more than there is room for. */
+    public static List<Mob> spawnGroupNear(ServerLevel level, BlockPos hoard, EntityType<?> type, int room,
+                                           RandomSource random) {
+        List<Mob> group = new ArrayList<>();
+        Mob first = room > 0 ? spawnNear(level, hoard, type, random) : null;
+        if (first == null) {
+            return group;
+        }
+        group.add(first);
+        boolean herd = type.is(HungryTags.HERDS) && HungryWilds.config().animalsFormHerds;
+        int size = herd ? Math.min(room, 2 + random.nextInt(2)) : 1;
+        for (int attempt = 0; attempt < 20 && group.size() < size; attempt++) {
+            Mob next = spawnAt(level, hoard, type, first.getBlockX() + Mth.nextInt(random, -4, 4),
+                    first.getBlockZ() + Mth.nextInt(random, -4, 4));
+            if (next != null) {
+                group.add(next);
+            }
+        }
+        return group;
+    }
+
     /** Puts a starving animal on the surface some way off. Returns null if there was no good spot this time. */
     public static Mob spawnNear(ServerLevel level, BlockPos hoard, EntityType<?> type, RandomSource random) {
         for (int attempt = 0; attempt < 20; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2.0;
             int distance = Mth.nextInt(random, MIN_SPAWN_DISTANCE, MAX_SPAWN_DISTANCE);
-            int x = hoard.getX() + Mth.floor(Math.cos(angle) * distance);
-            int z = hoard.getZ() + Mth.floor(Math.sin(angle) * distance);
-            if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
-                continue;
-            }
-            BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-            if (Math.abs(pos.getY() - hoard.getY()) > VERTICAL_RANGE || !level.isPositionEntityTicking(pos)
-                    || level.hasNearbyAlivePlayer(x + 0.5, pos.getY(), z + 0.5, PLAYER_DISTANCE)
-                    || !NaturalSpawner.isSpawnPositionOk(SpawnPlacements.Type.ON_GROUND, level, pos, type)
-                    || !level.noCollision(type.getAABB(x + 0.5, pos.getY(), z + 0.5))) {
-                continue;
-            }
-            if (type.spawn(level, pos, MobSpawnType.EVENT) instanceof PathfinderMob mob) {
-                mob.setBaby(false); // Some animals are born young at random, and those never raid
-                ((HungryMob) mob).hungrywilds$setHunger(100.0F);
-                HungryMob.drawToHoard(mob, CHECK_TICKS + 200);
+            Mob mob = spawnAt(level, hoard, type, hoard.getX() + Mth.floor(Math.cos(angle) * distance),
+                    hoard.getZ() + Mth.floor(Math.sin(angle) * distance));
+            if (mob != null) {
                 return mob;
             }
-            return null; // Another mod said no
+        }
+        return null;
+    }
+
+    private static Mob spawnAt(ServerLevel level, BlockPos hoard, EntityType<?> type, int x, int z) {
+        if (level.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) {
+            return null;
+        }
+        BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        if (Math.abs(pos.getY() - hoard.getY()) > VERTICAL_RANGE || !level.isPositionEntityTicking(pos)
+                || level.hasNearbyAlivePlayer(x + 0.5, pos.getY(), z + 0.5, PLAYER_DISTANCE)
+                || !NaturalSpawner.isSpawnPositionOk(SpawnPlacements.Type.ON_GROUND, level, pos, type)
+                || !level.noCollision(type.getAABB(x + 0.5, pos.getY(), z + 0.5))) {
+            return null;
+        }
+        // Another mod can say no, which gives null here
+        if (type.spawn(level, pos, MobSpawnType.EVENT) instanceof PathfinderMob mob) {
+            mob.setBaby(false); // Some animals are born young at random, and those never raid
+            ((HungryMob) mob).hungrywilds$setHunger(100.0F);
+            HungryMob.drawToHoard(mob, CHECK_TICKS + 200);
+            return mob;
         }
         return null;
     }

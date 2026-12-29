@@ -63,6 +63,11 @@ public final class HungryWildsConfig {
     @Comment("Large animals can't break blocks harder than this. Chest 2.5, wooden door 3, iron door 5")
     public double maxBreakHardness = 4.0;
 
+    // ---- Herds ----
+
+    @Comment("Whether animals such as bison, deer and wolves stay together and travel as a herd or pack")
+    public boolean animalsFormHerds = true;
+
     // ---- Hoards ----
 
     @Comment("Whether a lot of food stored in one place draws large animals")

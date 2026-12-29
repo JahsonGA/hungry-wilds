@@ -18,9 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
@@ -104,16 +102,9 @@ public class FoodRaidGoal extends Goal {
         return FoodFinder.find(level(), mob, breaker, eatsCrops(), HungryMob.smellRange(mob), skipUntil::containsKey);
     }
 
-    /**
-     * Whether a player close by is holding out food this animal follows, such as wheat for a cow. Without this, a
-     * hungry herd couldn't be led anywhere. Large animals are after more than a handful, so they carry on.
-     */
+    /** Large animals are after more than a handful, so they carry on. */
     private boolean isTempted() {
-        if (breaker || !cropEater || !(mob instanceof Animal animal)) {
-            return false;
-        }
-        Player player = level().getNearestPlayer(mob, 10.0);
-        return player != null && (animal.isFood(player.getMainHandItem()) || animal.isFood(player.getOffhandItem()));
+        return !breaker && cropEater && HungryMob.isTempted(mob);
     }
 
     private boolean eatsCrops() {
