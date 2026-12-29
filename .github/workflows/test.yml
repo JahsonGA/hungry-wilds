@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: node --test .github/scripts/release.test.mjs
+      - run: node --test .github/scripts/*.test.mjs
 
   loader:
     name: ${{ matrix.loader }}

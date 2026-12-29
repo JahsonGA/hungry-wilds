@@ -2,7 +2,7 @@ name: Release
 
 # Push to beta -> tests on all three loaders -> pre-release vX.Y.ZvW-beta
 # Push to main -> tests on all three loaders -> full release vX.Y.Z
-# After either release, the same jars are uploaded to GitHub Packages for mod developers.
+# After either release, the same jars are uploaded to GitHub Packages for mod developers, and to CurseForge.
 #
 # The version comes from mod_version in gradle.properties. Nothing is released if a test fails on any loader,
 # or if that version is already out. A full release also needs a beta with exactly the same files.
@@ -35,6 +35,7 @@ jobs:
       issues: read
     outputs:
       release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
     env:
       CHANNEL: ${{ github.ref_name == 'beta' && 'beta' || 'stable' }}
       GH_TOKEN: ${{ github.token }}
@@ -55,6 +56,17 @@ jobs:
       - name: Publish the release
         if: steps.plan.outputs.release == 'true'
         run: node .github/scripts/release.mjs publish "$CHANNEL"
+
+  # Does nothing until CURSEFORGE_PROJECT_ID and CURSEFORGE_TOKEN are set in the repo's settings
+  curseforge:
+    name: CurseForge
+    needs: release
+    if: needs.release.outputs.release == 'true'
+    uses: ./.github/workflows/curseforge.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    secrets:
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
 
   # Separate from the release, so a failed upload can be run again with "Re-run failed jobs"
   packages:

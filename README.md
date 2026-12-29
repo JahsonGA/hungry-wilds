@@ -81,6 +81,8 @@ Each release page has the three jars, the changes, the issues solved and reporte
 
 The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-1.20.1`, and a build script uses `hungrywilds:forge-1.20.1:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the **Packages** job fails, choose **Re-run failed jobs** on that run.
 
+Each release is also uploaded to CurseForge, with its changes as the changelog. [Set it up once](curseforge/README.md#automatic-uploads); until then, that step is skipped.
+
 To see a release page before publishing it, run `node .github/scripts/release.mjs preview beta`. It needs Node.js and the [GitHub CLI](https://cli.github.com).
 
 ## License

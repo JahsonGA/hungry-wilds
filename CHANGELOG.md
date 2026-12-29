@@ -7,7 +7,7 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 0.1.0
 
-First version, for testing.
+First version.
 
 - Wild animals get hungry over 20 minutes, and twice as fast in winter with Serene Seasons.
 - Hungry animals eat dropped food, food blocks, and food in open containers.
