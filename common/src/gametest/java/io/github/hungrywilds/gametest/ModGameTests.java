@@ -68,6 +68,7 @@ public final class ModGameTests {
             String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
             add(tests, name + "_eats_crop_and_melon", 1500, helper -> farmAnimalEats(helper, type));
         }
+        add(tests, "cow_eats_wheat_and_hay", 1500, ModGameTests::cowEatsWheatAndHay);
         add(tests, "cow_follows_wheat_first", 900, ModGameTests::cowFollowsWheatFirst);
         add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
         add(tests, "hoard_brings_a_bear", 2400, ModGameTests::hoardBringsABear);
@@ -188,6 +189,19 @@ public final class ModGameTests {
         });
     }
 
+    /** Wheat and hay aren't food for players, so the game itself doesn't call them edible. */
+    private static void cowEatsWheatAndHay(GameTestHelper helper) {
+        prepare(helper);
+        helper.setBlock(MIDDLE, Blocks.HAY_BLOCK);
+        helper.spawnItem(Items.WHEAT, 14, 2, 14);
+        Mob cow = hungry(helper, EntityType.COW, new BlockPos(5, 2, 5));
+        helper.succeedWhen(() -> {
+            helper.assertBlockNotPresent(Blocks.HAY_BLOCK, MIDDLE);
+            helper.assertItemEntityNotPresent(Items.WHEAT, MIDDLE, 12);
+            assertAte(helper, cow);
+        });
+    }
+
     /** A hungry cow must still follow a player who holds out wheat, or herds couldn't be led. */
     private static void cowFollowsWheatFirst(GameTestHelper helper) {
         prepare(helper);
@@ -206,8 +220,12 @@ public final class ModGameTests {
     private static void bearIgnoresCrops(GameTestHelper helper) {
         prepare(helper);
         plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        helper.setBlock(MIDDLE.east(3), Blocks.HAY_BLOCK);
+        helper.spawnItem(Items.WHEAT, 10, 2, 8);
         hungry(helper, EntityType.POLAR_BEAR, new BlockPos(8, 2, 12));
         helper.runAfterDelay(600, () -> {
+            helper.assertBlockPresent(Blocks.HAY_BLOCK, MIDDLE.east(3));
+            helper.assertItemEntityPresent(Items.WHEAT, new BlockPos(10, 2, 8), 3);
             helper.assertBlockState(MIDDLE, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) == 7,
                     () -> "The bear ate the wheat");
             helper.succeed();

@@ -56,7 +56,7 @@ public final class FoodFinder {
 
     private void searchItems(double range) {
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class,
-                mob.getBoundingBox().inflate(range, VERTICAL_RANGE, range), item -> Foods.isFood(item.getItem()))) {
+                mob.getBoundingBox().inflate(range, VERTICAL_RANGE, range), item -> Foods.isFood(item.getItem(), cropEater))) {
             offer(item.blockPosition(), item);
         }
     }
@@ -81,7 +81,7 @@ public final class FoodFinder {
             BlockEntity blockEntity = entry.getValue();
             // The cheap checks come first, because looking through an inventory is the slow part
             if (Math.abs(pos.getY() - center.getY()) <= VERTICAL_RANGE && isCloser(pos) && !blockEntity.isRemoved()
-                    && canRaid(pos, blockEntity.getBlockState()) && Foods.hasFood(blockEntity)) {
+                    && canRaid(pos, blockEntity.getBlockState()) && Foods.hasFood(blockEntity, cropEater)) {
                 offer(pos, null);
             }
         }
@@ -120,7 +120,7 @@ public final class FoodFinder {
     }
 
     private boolean isEdibleBlock(BlockState state) {
-        return Foods.isFoodBlock(state) || cropEater && Foods.isRipeCrop(state);
+        return Foods.isFoodBlock(state) || cropEater && Foods.isPlantFood(state);
     }
 
     private boolean isCloser(BlockPos pos) {

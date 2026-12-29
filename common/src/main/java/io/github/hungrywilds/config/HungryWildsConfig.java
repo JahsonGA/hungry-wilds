@@ -45,7 +45,7 @@ public final class HungryWildsConfig {
     @Comment("How far away, in blocks, a hungry animal can smell food")
     public double smellRange = 24.0;
 
-    @Comment("Whether plant eaters such as moose and deer graze ripe crops")
+    @Comment("Whether plant eaters such as moose and deer graze ripe crops, and eat wheat and hay bales")
     public boolean eatCrops = true;
 
     @Comment("Whether cows, pigs, sheep, goats and chickens get hungry and look for food too")

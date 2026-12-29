@@ -11,7 +11,7 @@ First version.
 
 - Wild animals get hungry over 20 minutes, and twice as fast in winter with Serene Seasons.
 - Hungry animals eat dropped food, food blocks, and food in open containers.
-- Plant eaters such as moose, deer, elephants and boars graze ripe crops down to seedlings, which grow back.
+- Plant eaters such as moose, deer, elephants and boars graze ripe crops down to seedlings, which grow back. They also eat wheat and hay bales.
 - Large animals also break chests, wooden doors, gates and trapdoors to reach food. Iron doors stop them.
 - Cows, pigs, sheep, goats and chickens get hungry too, and eat ripe crops, food blocks and dropped food. This can be turned off.
 - Storing a lot of food in one place draws large animals that live in the area. The more food, the more often one turns up.

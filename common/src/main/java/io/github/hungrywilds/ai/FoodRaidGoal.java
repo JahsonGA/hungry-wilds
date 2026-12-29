@@ -215,7 +215,7 @@ public class FoodRaidGoal extends Goal {
 
     private boolean isStillThere() {
         if (target.item() != null) {
-            return target.item().isAlive() && Foods.isFood(target.item().getItem());
+            return target.item().isAlive() && Foods.isFood(target.item().getItem(), eatsCrops());
         }
         // Another animal or player may have got there first. Checking an inventory each tick would be wasteful
         if (raidTicks % 20 != 0) {
@@ -223,8 +223,8 @@ public class FoodRaidGoal extends Goal {
         }
         BlockState state = level().getBlockState(target.pos());
         BlockEntity blockEntity = level().getBlockEntity(target.pos());
-        return Foods.isFoodBlock(state) || eatsCrops() && Foods.isRipeCrop(state)
-                || blockEntity != null && Foods.hasFood(blockEntity);
+        return Foods.isFoodBlock(state) || eatsCrops() && Foods.isPlantFood(state)
+                || blockEntity != null && Foods.hasFood(blockEntity, eatsCrops());
     }
 
     // ---- Getting there ----
@@ -401,7 +401,7 @@ public class FoodRaidGoal extends Goal {
     private void workOnBlock(BlockPos pos) {
         BlockState state = level().getBlockState(pos);
         boolean crop = eatsCrops() && Foods.isRipeCrop(state);
-        if (crop || Foods.isFoodBlock(state)) {
+        if (crop || Foods.isFoodBlock(state) || eatsCrops() && Foods.isPlantFood(state)) {
             if (++workTicks >= BITE_TICKS) {
                 workTicks = 0;
                 if (Platform.INSTANCE.mayDestroy(mob, pos, state)) {
@@ -432,7 +432,7 @@ public class FoodRaidGoal extends Goal {
     private void takeOne(BlockEntity blockEntity) {
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (Foods.isFood(store.peek(slot))) {
+                if (Foods.isFood(store.peek(slot), eatsCrops())) {
                     ItemStack taken = store.take(slot, 1);
                     if (!taken.isEmpty()) {
                         swallow(taken);
@@ -452,7 +452,7 @@ public class FoodRaidGoal extends Goal {
         }
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (Foods.isFood(store.peek(slot))) {
+                if (Foods.isFood(store.peek(slot), eatsCrops())) {
                     ItemStack taken = store.take(slot, store.peek(slot).getCount());
                     if (!taken.isEmpty()) {
                         Block.popResource(level(), pos, taken);
