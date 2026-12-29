@@ -45,11 +45,17 @@ public class HuntGoal extends TargetGoal {
         double bestDistance = Double.MAX_VALUE;
 
         if (config.huntPlayers && mob.level().getDifficulty() != Difficulty.PEACEFUL) {
+            // The game never lets a range go below two blocks
+            double farthest = Math.max(2.0, base * Math.max(1.0, config.carryingFoodMultiplier));
             for (Player player : mob.level().players()) {
-                double reach = Foods.isCarryingFood(player) ? base * config.carryingFoodMultiplier : base;
                 double distance = mob.distanceToSqr(player);
+                // The cheap check comes first. Most players are far too far away to look through their inventory
+                if (distance >= bestDistance || distance > farthest * farthest) {
+                    continue;
+                }
+                double reach = Foods.isCarryingFood(player) ? base * config.carryingFoodMultiplier : base;
                 // The test leaves out creative and spectator players, and those the animal can't see
-                if (distance < bestDistance && TargetingConditions.forCombat().range(reach).test(mob, player)) {
+                if (TargetingConditions.forCombat().range(reach).test(mob, player)) {
                     best = player;
                     bestDistance = distance;
                     range = reach;

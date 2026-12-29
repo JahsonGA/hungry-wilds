@@ -104,16 +104,23 @@ public final class FoodFinder {
             if (section.hasOnlyAir() || !section.maybeHas(this::isEdibleBlock)) {
                 continue;
             }
+            long sectionPos = SectionPos.asLong(chunk.getPos().x, sectionY, chunk.getPos().z);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-            for (int y = Math.max(minY, sectionY << 4); y <= Math.min(maxY, (sectionY << 4) + 15); y++) {
-                for (int x = 0; x < 16; x++) {
-                    for (int z = 0; z < 16; z++) {
-                        BlockState state = section.getBlockState(x, y & 15, z);
-                        if (isEdibleBlock(state) && !state.is(HungryTags.PROTECTED)) {
-                            pos.set(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z);
-                            offer(pos, null);
-                        }
-                    }
+            for (short spot : HungryLevel.memory(level).foodSpots.in(section, sectionPos, level.getGameTime())) {
+                int y = (sectionY << 4) + FoodSpots.y(spot);
+                if (y < minY || y > maxY) {
+                    continue;
+                }
+                pos.set(chunk.getPos().getMinBlockX() + FoodSpots.x(spot), y,
+                        chunk.getPos().getMinBlockZ() + FoodSpots.z(spot));
+                if (!isCloser(pos)) {
+                    continue;
+                }
+                // The spots are shared by all animals and can be some seconds old. So look at the block itself:
+                // another animal may have eaten it since, or this one doesn't eat that kind of food
+                BlockState state = section.getBlockState(FoodSpots.x(spot), y & 15, FoodSpots.z(spot));
+                if (isEdibleBlock(state) && !state.is(HungryTags.PROTECTED)) {
+                    offer(pos, null);
                 }
             }
         }

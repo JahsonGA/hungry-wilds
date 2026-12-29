@@ -34,6 +34,7 @@ import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -70,9 +71,11 @@ public final class ModGameTests {
         }
         add(tests, "cow_eats_wheat_and_hay", 1500, ModGameTests::cowEatsWheatAndHay);
         add(tests, "cow_follows_wheat_first", 900, ModGameTests::cowFollowsWheatFirst);
+        add(tests, "cow_gives_up_on_fenced_crops", 1500, ModGameTests::cowGivesUpOnFencedCrops);
         add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
         add(tests, "hoard_brings_a_bear", 2400, ModGameTests::hoardBringsABear);
         add(tests, "small_store_is_no_hoard", 100, ModGameTests::smallStoreIsNoHoard);
+        add(tests, "unopened_loot_chest_is_left_alone", 700, ModGameTests::unopenedLootChestIsLeftAlone);
         add(tests, "cows_come_together", 1200, helper -> comeTogether(helper, EntityType.COW));
         add(tests, "wolves_come_together", 1200, helper -> comeTogether(helper, EntityType.WOLF));
         add(tests, "wolf_pack_travels", 6000, ModGameTests::wolfPackTravels);
@@ -217,6 +220,24 @@ public final class ModGameTests {
         });
     }
 
+    private static void cowGivesUpOnFencedCrops(GameTestHelper helper) {
+        prepare(helper);
+        for (int x = 5; x <= 13; x++) {
+            for (int z = 5; z <= 13; z++) {
+                BlockPos pos = new BlockPos(x, 2, z);
+                if (x == 5 || x == 13 || z == 5 || z == 13) {
+                    helper.setBlock(pos, Blocks.OAK_FENCE);
+                } else if (x > 6 && x < 12 && z > 6 && z < 12) { // Too far from the fence to reach over it
+                    plant(helper, pos, Blocks.FARMLAND, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
+                }
+            }
+        }
+        BlockPos melon = new BlockPos(18, 2, 18);
+        helper.setBlock(melon, Blocks.MELON);
+        hungry(helper, EntityType.COW, new BlockPos(3, 2, 3));
+        helper.succeedWhen(() -> helper.assertBlockNotPresent(Blocks.MELON, melon));
+    }
+
     private static void bearIgnoresCrops(GameTestHelper helper) {
         prepare(helper);
         plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
@@ -266,6 +287,21 @@ public final class ModGameTests {
     }
 
     // ---- Herds ----
+
+    /** Looking inside would create the loot, so the chest must still have its loot table at the end. */
+    private static void unopenedLootChestIsLeftAlone(GameTestHelper helper) {
+        prepare(helper);
+        helper.setBlock(MIDDLE, Blocks.CHEST);
+        CHESTS.add(helper.absolutePos(MIDDLE));
+        ChestBlockEntity chest = (ChestBlockEntity) helper.getBlockEntity(MIDDLE);
+        chest.setLootTable(BuiltInLootTables.VILLAGE_PLAINS_HOUSE, 1L); // Always has some food in it
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 4));
+        helper.runAfterDelay(600, () -> {
+            helper.assertBlockPresent(Blocks.CHEST, MIDDLE);
+            helper.assertTrue(chest.saveWithoutMetadata().contains("LootTable"), "Something looked inside the chest");
+            helper.succeed();
+        });
+    }
 
     /** Four animals in the corners, about 20 blocks apart, gather around the leader and stay there. */
     private static void comeTogether(GameTestHelper helper, EntityType<? extends Mob> type) {

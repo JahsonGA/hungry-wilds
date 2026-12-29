@@ -2,6 +2,7 @@ package io.github.hungrywilds.world;
 
 import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
+import io.github.hungrywilds.mixin.LootTableAccessor;
 import io.github.hungrywilds.platform.Platform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,7 +15,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -73,11 +73,16 @@ public final class Foods {
 
     // ---- Containers ----
 
+    /**
+     * Whether this is a loot chest that nobody has opened. Looking inside would create its loot early, so animals
+     * ignore those. This runs for every container near a hungry animal, so it only looks at that one value.
+     */
+    private static boolean isUnopenedLoot(BlockEntity blockEntity) {
+        return blockEntity instanceof LootTableAccessor container && container.hungrywilds$getLootTable() != null;
+    }
+
     public static boolean hasFood(BlockEntity blockEntity, boolean plantEater) {
-        // Looking inside an unopened loot chest would create its loot early, so animals ignore those.
-        // The loot table is only visible from here in the saved data.
-        if (blockEntity instanceof RandomizableContainerBlockEntity
-                && blockEntity.saveWithoutMetadata().contains("LootTable")) {
+        if (isUnopenedLoot(blockEntity)) {
             return false;
         }
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
@@ -92,7 +97,7 @@ public final class Foods {
 
     /** How many food items are inside. Like hasFood, it leaves unopened loot chests alone. */
     public static int countFood(BlockEntity blockEntity) {
-        if (!hasFood(blockEntity, false)) {
+        if (isUnopenedLoot(blockEntity)) {
             return 0;
         }
         int count = 0;
