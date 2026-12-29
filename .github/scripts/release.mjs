@@ -18,14 +18,27 @@ export const LOADERS = [['forge', 'Forge'], ['neoforge', 'NeoForge'], ['fabric',
 
 // ---- Versions and tags ----
 
+/** Reads mod_version: 1.2.3v4 is beta build 4 of 1.2.3, and 1.2.3 is the full version, where build is null. */
 export function parseVersion(text) {
-  const match = /^(\d+\.\d+\.\d+)v([1-9]\d*)$/.exec(text ?? '');
-  if (!match) throw new Error(`mod_version must look like 1.2.3v4, not "${text}"`);
-  return { full: text, stable: match[1], build: Number(match[2]) };
+  const match = /^(\d+\.\d+\.\d+)(?:v([1-9]\d*))?$/.exec(text ?? '');
+  if (!match) throw new Error(`mod_version must look like 1.2.3, or 1.2.3v4 for a beta, not "${text}"`);
+  return { full: text, stable: match[1], build: match[2] ? Number(match[2]) : null };
 }
 
-export const tagFor = (channel, version) =>
-  channel === 'beta' ? `v${version.full}-beta` : `v${version.stable}`;
+/** Nothing has been released yet. The template starts here, so a new repo doesn't release anything by accident. */
+const NOT_STARTED = '0.0.0';
+
+export function tagFor(channel, version) {
+  if (channel === 'beta') {
+    if (!version.build) throw new Error(`A beta needs a version such as ${version.stable}v1, not ${version.full}`);
+    return `v${version.full}-beta`;
+  }
+  // The one rule that keeps betas out of main. The pull request check, the release and the packages all pass through here
+  if (version.build) {
+    throw new Error(`${version.full} is a beta version, and main only takes full versions. Set mod_version to ${version.stable} on beta first`);
+  }
+  return `v${version.stable}`;
+}
 
 /**
  * The version that must be inside the jars of a release: 1.2.3 for a full release, and 1.2.3-beta.4 for a beta.
@@ -64,24 +77,18 @@ export function previousTag(tags, tag, channel) {
     .at(-1) ?? null;
 }
 
-/**
- * Whether to release. Throws when something needs fixing, and returns a reason when there is just nothing to do.
- * sameFiles(tag) says whether that tag holds exactly the files being released.
- */
-export function plan(channel, versionText, tags, sameFiles) {
+/** Whether to release. Throws when something needs fixing, and returns a reason when there is just nothing to do. */
+export function plan(channel, versionText, tags) {
   const version = parseVersion(versionText);
+  if (version.stable === NOT_STARTED) return { release: false, tag: null, reason: `${NOT_STARTED} means no version has been chosen yet` };
+  // Beta gets the full version just before it is merged into main, and main is what releases it
+  if (channel === 'beta' && !version.build) {
+    return { release: false, tag: null, reason: `${version.full} is a full version. Merge beta into main to release it` };
+  }
   const tag = tagFor(channel, version);
   if (tags.includes(tag)) return { release: false, tag, reason: `${tag} is already released` };
-  if (channel === 'beta') {
-    if (tags.includes(`v${version.stable}`)) {
-      throw new Error(`${version.stable} is already a full release. Raise mod_version, for example to the next X.Y.Zv1`);
-    }
-    return { release: true, tag };
-  }
-  const betas = tags.filter(t => t.startsWith(`${tag}v`) && t.endsWith('-beta'));
-  if (betas.length === 0) return { release: false, tag, reason: `${version.stable} has no beta release yet` };
-  if (!betas.some(sameFiles)) {
-    throw new Error(`The files differ from every beta of ${version.stable}. Release them on the beta branch first`);
+  if (channel === 'beta' && tags.includes(`v${version.stable}`)) {
+    throw new Error(`${version.stable} is already a full release. Raise mod_version, for example to the next X.Y.Zv1`);
   }
   return { release: true, tag };
 }
@@ -236,8 +243,7 @@ function main([command, channel = 'stable']) {
   if (command === 'archive') return archive(props);
 
   const tags = run('git', 'tag', '--list', 'v*').split('\n').filter(Boolean);
-  const tree = ref => run('git', 'rev-parse', `${ref}^{tree}`);
-  const result = plan(channel, props.mod_version, tags, tag => tree(tag) === tree('HEAD'));
+  const result = plan(channel, props.mod_version, tags);
 
   if (command === 'check') {
     // A pull request that would release nothing is almost always a forgotten version change
@@ -246,9 +252,10 @@ function main([command, channel = 'stable']) {
   } else if (command === 'plan') {
     console.log(result.release ? `Releasing ${result.tag}` : `::notice::Nothing to release: ${result.reason}`);
     if (process.env.GITHUB_OUTPUT) {
-      appendFileSync(process.env.GITHUB_OUTPUT, `release=${result.release}\ntag=${result.tag}\n`);
+      appendFileSync(process.env.GITHUB_OUTPUT, `release=${result.release}\ntag=${result.tag ?? ''}\n`);
     }
   } else if (command === 'preview') {
+    if (!result.tag) throw new Error(result.reason);
     console.log(writeNotes(channel, props, version, result.tag, tags));
   } else if (command === 'publish') {
     if (!result.release) throw new Error(result.reason);

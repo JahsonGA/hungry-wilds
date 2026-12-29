@@ -77,16 +77,17 @@ You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
 | Branch | `mod_version` | Release | File |
 | --- | --- | --- | --- |
 | `beta` | `1.2.3v4` | Pre-release `v1.2.3v4-beta` | `HungryWilds-forge-1.20.1-1.2.3v4-beta.jar` |
-| `main` | `1.2.3v4` | Full release `v1.2.3` | `HungryWilds-forge-1.20.1-1.2.3.jar` |
+| `main` | `1.2.3` | Full release `v1.2.3` | `HungryWilds-forge-1.20.1-1.2.3.jar` |
 
 1. Work on a branch and open a pull request into `beta`. Write `Fixes #12` in a commit message when it solves an issue.
 2. To release a beta, raise the number after the `v` in `mod_version` in `gradle.properties`, and add what changed to `CHANGELOG.md`. Once that is on `beta` and every test passes on all three loaders, the beta is released.
-3. When the beta is good, open a pull request from `beta` into `main` and choose **Create a merge commit**. The tests run again, and then the full release is published.
-4. Start the next version on `beta`, such as `1.2.4v1`.
+3. When the beta is good, change `mod_version` on `beta` to the full version, such as `1.2.3`. That releases nothing yet.
+4. Open a pull request from `beta` into `main` and choose **Create a merge commit**. The tests run again, and then the full release is published.
+5. Start the next version on `beta`, such as `1.2.4v1`.
 
 When a version is fully released, its betas and those of every lower version are marked **[Archived]** on GitHub, with a link to the new version. After `1.0.0`, for example, `0.1.0v6` and `1.0.0v1` are archived, but `1.0.1v1` isn't. The files stay available. CurseForge has no way to do this automatically, so archive the old betas there by hand.
 
-If a test fails on any loader, nothing is released. A full release never has a `v4` in its version: the release stops if a file name, or the version inside a jar, is anything but `1.2.3`. `main` only releases files that were already in a beta, so a change made straight on `main` is refused.
+If a test fails on any loader, nothing is released. `main` never takes a beta version: with `1.2.3v4`, the **Version to release** check fails on the pull request, and so does the build on `main`. A release also stops if a file name, or the version inside a jar, is anything but `1.2.3`.
 
 Each release page has the three jars, the changes, the issues solved and reported since the last release, and links. Add your CurseForge, Modrinth, wiki and Discord pages in `gradle.properties`.
 

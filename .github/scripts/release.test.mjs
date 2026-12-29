@@ -7,19 +7,18 @@ import {
 } from './release.mjs';
 
 const props = { mod_name: 'Example Mod', minecraft_version: '1.20.1', link_curseforge: '', link_modrinth: 'https://modrinth.com/mod/example' };
-const never = () => false;
-const always = () => true;
 
-test('versions must be X.Y.ZvW', () => {
+test('versions must be X.Y.Z, or X.Y.ZvW for a beta', () => {
   assert.deepEqual(parseVersion('1.2.3v4'), { full: '1.2.3v4', stable: '1.2.3', build: 4 });
-  for (const bad of ['1.2.3', '1.2v1', '1.2.3v0', '1.2.3v4-beta', '', undefined]) {
-    assert.throws(() => parseVersion(bad));
+  assert.deepEqual(parseVersion('1.2.3'), { full: '1.2.3', stable: '1.2.3', build: null });
+  for (const bad of ['1.2v1', '1.2.3v0', '1.2.3v', '1.2.3v4-beta', 'v1.2.3', '', undefined]) {
+    assert.throws(() => parseVersion(bad), String(bad));
   }
 });
 
 test('a full release never has a v number, anywhere', () => {
   const mod = { ...props, mod_id: 'example_mod' };
-  const tag = tagFor('stable', parseVersion('1.2.3v4'));
+  const tag = tagFor('stable', parseVersion('1.2.3'));
   assert.equal(tag, 'v1.2.3');
   assert.equal(versionInside(tag), '1.2.3');
   assert.equal(releaseTitle(mod, tag), 'ExampleMod-1.20.1-1.2.3');
@@ -54,36 +53,33 @@ test('packages have a name for each loader and hold the tested jar', () => {
 });
 
 test('a beta is released once, and not after its full release', () => {
-  assert.deepEqual(plan('beta', '1.0.0v2', ['v1.0.0v1-beta'], never), { release: true, tag: 'v1.0.0v2-beta' });
-  assert.equal(plan('beta', '1.0.0v2', ['v1.0.0v2-beta', 'v1.0.0'], never).release, false);
-  assert.throws(() => plan('beta', '1.0.0v3', ['v1.0.0v2-beta', 'v1.0.0'], never), /already a full release/);
+  assert.deepEqual(plan('beta', '1.0.0v2', ['v1.0.0v1-beta']), { release: true, tag: 'v1.0.0v2-beta' });
+  assert.equal(plan('beta', '1.0.0v2', ['v1.0.0v2-beta', 'v1.0.0']).release, false);
+  assert.throws(() => plan('beta', '1.0.0v3', ['v1.0.0v2-beta', 'v1.0.0']), /already a full release/);
 });
 
-test('a full release needs a beta with exactly the same files', () => {
-  assert.equal(plan('stable', '1.0.0v1', [], always).release, false);
-  assert.equal(plan('stable', '1.0.0v1', ['v1.0.0v1-beta', 'v1.0.0'], always).release, false);
-  assert.throws(() => plan('stable', '1.0.0v1', ['v1.0.0v1-beta'], never), /files differ/);
-  assert.deepEqual(plan('stable', '1.0.0v1', ['v1.0.0v1-beta'], always), { release: true, tag: 'v1.0.0' });
-  // The betas of 1.0.01 or 1.0.0 mustn't count for each other
-  assert.equal(plan('stable', '1.0.1v1', ['v1.0.10v1-beta', 'v1.0.0v1-beta'], always).release, false);
+test('a beta version can never be released from main', () => {
+  for (const version of ['1.0.0v1', '1.0.0v12', '2.3.4v1']) {
+    for (const tags of [[], ['v1.0.0v1-beta'], ['v1.0.0']]) {
+      assert.throws(() => plan('stable', version, tags), /beta version, and main only takes full versions/, version);
+    }
+    assert.throws(() => tagFor('stable', parseVersion(version)), /main only takes full versions/);
+  }
 });
 
-test('a full release archives the betas of its version and lower, and nothing newer', () => {
-  const tags = ['v1.0.1v1-beta', 'v0.10.2v3-beta', 'v0.1.0v1-beta', 'v1.0.0v1-beta', 'other-beta'];
-  const old = ['v0.1.0v1-beta', 'v0.10.2v3-beta', 'v1.0.0v1-beta'];
-  assert.deepEqual(betasToArchive(tags), { stable: null, betas: [] });
-  assert.deepEqual(betasToArchive([...tags, 'v1.0.0']), { stable: 'v1.0.0', betas: old });
-  // Patch and minor releases archive their own betas too
-  assert.deepEqual(betasToArchive([...tags, 'v1.0.0', 'v1.0.1', 'v1.1.0v1-beta']), { stable: 'v1.0.1', betas: [...old, 'v1.0.1v1-beta'] });
-  // Versions are compared as numbers: 1.10.0 is newer than 1.9.0
-  assert.deepEqual(betasToArchive(['v1.10.0v1-beta', 'v1.9.0', 'v1.9.0v2-beta']), { stable: 'v1.9.0', betas: ['v1.9.0v2-beta'] });
+test('a full version is released from main, once', () => {
+  assert.deepEqual(plan('stable', '1.0.0', ['v1.0.0v1-beta']), { release: true, tag: 'v1.0.0' });
+  assert.deepEqual(plan('stable', '1.0.1', ['v1.0.0']), { release: true, tag: 'v1.0.1' });
+  assert.equal(plan('stable', '1.0.0', ['v1.0.0']).release, false);
 });
 
-test('an archived beta points to the full release and keeps its notes', () => {
-  const page = archivedPage({ name: 'Mod-1.20.1-0.1.0v1-beta', body: '## Download' }, 'v1.0.0', 'https://github.com/a/b');
-  assert.equal(page.title, '[Archived] Mod-1.20.1-0.1.0v1-beta');
-  assert.ok(page.notes.includes('[1.0.0](https://github.com/a/b/releases/tag/v1.0.0)') && page.notes.endsWith('\n\n## Download'));
-  assert.equal(archivedPage({ name: page.title, body: page.notes }, 'v1.0.0', 'https://github.com/a/b'), null);
+test('a full version on beta releases nothing until it reaches main', () => {
+  assert.equal(plan('beta', '1.0.0', ['v1.0.0v1-beta']).release, false);
+  assert.throws(() => tagFor('beta', parseVersion('1.0.0')), /A beta needs/);
+});
+
+test('a new project releases nothing before a version is chosen', () => {
+  for (const channel of ['beta', 'stable']) assert.equal(plan(channel, '0.0.0', []).release, false);
 });
 
 test('the previous release is picked by version, not by text', () => {
