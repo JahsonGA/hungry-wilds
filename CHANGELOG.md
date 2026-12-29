@@ -5,6 +5,10 @@ What each version changes, for players. The release page shows the section for i
 Without a section, it lists the commit messages instead. The heading is the version without the vW: ## 1.2.3
 -->
 
+## 1.0.1
+
+No changes to the mod itself. Its page on jahsonga-dev.com now lists it with the other game mods, with download buttons for CurseForge and GitHub.
+
 ## 1.0.0
 
 First full version.
