@@ -1,0 +1,36 @@
+name: Bug report
+description: Something doesn't work, or the game crashed
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you expected as well, and how to make it happen again.
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options: [Forge, NeoForge, Fabric]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mod file
+      description: The name of the jar in your mods folder.
+      placeholder: HungryWilds-forge-1.20.1-1.0.0.jar
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: Your modpack, or the mods you think are involved.
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Drag in latest.log from the logs folder, or the newest file in crash-reports.

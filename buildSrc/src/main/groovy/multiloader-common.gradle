@@ -1,20 +1,54 @@
+// Shared by every part of the mod: names, versions, repositories and mod metadata.
 plugins {
     id 'java-library'
-    id 'maven-publish'
 }
 
-base {
-    archivesName = "${mod_id}-${project.name}-${minecraft_version}"
+// ---- Version and file name ----
+
+def parts = mod_version =~ /^(\d+\.\d+\.\d+)(?:v([1-9]\d*))?$/
+if (!parts.matches()) {
+    throw new GradleException("mod_version in gradle.properties must look like 1.2.3, or 1.2.3v4 for a beta, not '$mod_version'")
 }
+// build is null for a full version
+def (stable, build) = [parts.group(1), parts.group(2)]
+
+// The release workflow passes -Pchannel=beta or -Pchannel=stable. Anything built by hand is marked dev
+def channel = findProperty('channel') ?: 'dev'
+if (!(channel in ['dev', 'beta', 'stable'])) {
+    throw new GradleException("channel must be dev, beta or stable, not '$channel'")
+}
+if (channel == 'stable' && build) {
+    throw new GradleException("$mod_version is a beta version, and main only takes full versions such as $stable")
+}
+// The beta branch holds the full version just before it is merged into main. That build is only tested, never released
+if (channel == 'beta' && !build) {
+    channel = 'dev'
+}
+
+group = mod_group
+// The version in the file name, such as 1.2.3 or 1.2.3v4-beta
+version = channel == 'stable' ? stable : "$mod_version-$channel"
+// The version the mod loaders see. They compare versions, and Fabric only understands this form.
+// Written this way, 1.2.3-beta.4 counts as older than 1.2.3, so players are offered the full release
+ext.metadata_version = channel == 'stable' ? stable : (build ? "$stable-beta.$build" : stable) + (channel == 'dev' ? '+dev' : '')
+
+base {
+    // Gives HungryWilds-forge-1.20.1-1.2.3.jar once Gradle adds the version
+    archivesName = "${mod_name.replaceAll('[^A-Za-z0-9]', '')}-${project.name}-${minecraft_version}"
+}
+
+// ---- Java ----
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(java_version)
-    withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
 
 repositories {
     mavenCentral()
-    // https://docs.gradle.org/current/userguide/declaring_repositories.html#declaring_content_exclusively_found_in_one_repository
     exclusiveContent {
         forRepository {
             maven {
@@ -25,115 +59,51 @@ repositories {
         filter { includeGroupAndSubgroups('org.spongepowered') }
     }
     exclusiveContent {
-        forRepositories(
-                maven {
-                    name = 'ParchmentMC'
-                    url = 'https://maven.parchmentmc.org/'
-                },
-                maven {
-                    name = "NeoForge"
-                    url = 'https://maven.neoforged.net/releases'
-                }
-        )
+        forRepository {
+            maven {
+                name = 'ParchmentMC'
+                url = 'https://maven.parchmentmc.org/'
+            }
+        }
         filter { includeGroup('org.parchmentmc.data') }
     }
-    maven {
-        name = 'BlameJared'
-        url = 'https://maven.blamejared.com'
-    }
 }
 
-// Declare capabilities on the outgoing configurations.
-// Read more about capabilities here: https://docs.gradle.org/current/userguide/component_capabilities.html#sec:declaring-additional-capabilities-for-a-local-component
-['apiElements', 'runtimeElements', 'sourcesElements'].each { variant ->
-    configurations."$variant".outgoing {
-        capability("$group:${project.name}:$version")
-        capability("$group:${base.archivesName.get()}:$version")
-        capability("$group:$mod_id-${project.name}-${minecraft_version}:$version")
-        capability("$group:$mod_id:$version")
-    }
-    publishing.publications.configureEach {
-        suppressPomMetadataWarningsFor(variant)
-    }
-}
-
-sourcesJar {
-    from(rootProject.files('LICENSE', 'LICENSE.GPL')) {
-        rename { "${it}_${mod_name}" }
-    }
-}
+// ---- Jar contents ----
 
 jar {
     from(rootProject.files('LICENSE', 'LICENSE.GPL')) {
-        rename { "${it}_${mod_name}" }
+        rename { "${it}_${mod_id}" }
     }
-
-    manifest {
-        attributes([
-                'Specification-Title'   : mod_name,
-                'Specification-Vendor'  : mod_author,
-                'Specification-Version' : project.jar.archiveVersion,
-                'Implementation-Title'  : project.name,
-                'Implementation-Version': project.jar.archiveVersion,
-                'Implementation-Vendor' : mod_author,
-                'Built-On-Minecraft'    : minecraft_version
-        ])
-    }
+    manifest.attributes([
+            'Specification-Title'   : mod_name,
+            'Specification-Vendor'  : mod_author,
+            'Specification-Version' : metadata_version,
+            'Implementation-Title'  : mod_name,
+            'Implementation-Vendor' : mod_author,
+            'Implementation-Version': metadata_version
+    ])
 }
 
 processResources {
-    var expandProps = [
-            'version'                      : version,
-            'group'                        : project.group, //Else we target the task's group.
-            'minecraft_version'            : minecraft_version,
-            'minecraft_version_range'      : minecraft_version_range,
-            'fabric_version'               : fabric_version,
-            'fabric_loader_version'        : fabric_loader_version,
-            'mod_name'                     : mod_name,
-            'mod_author'                   : mod_author,
-            'mod_id'                       : mod_id,
-            'license'                      : license,
-            'description'                  : project.description,
-            "forge_version": forge_version,
-            "forge_loader_version_range": forge_loader_version_range,
-            'credits'                      : credits,
-            'java_version'                 : java_version
+    // Every ${name} in the files below is filled in from here
+    def values = [
+            mod_version            : metadata_version,
+            java_version           : java_version,
+            fabric_loader_version  : fabric_loader_version,
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_author             : mod_author,
+            mod_group              : mod_group,
+            mod_license            : mod_license,
+            mod_description        : mod_description,
+            repo_url               : repo_url
     ]
-
-    var jsonExpandProps = expandProps.collectEntries {
-        key, value -> [(key): value instanceof String ? value.replace("\n", "\\\\n") : value]
-    }
-
-    filesMatching(['META-INF/mods.toml']) {
-        expand expandProps
-    }
-
-    filesMatching(['pack.mcmeta', 'fabric.mod.json', '*.mixins.json']) {
-        expand jsonExpandProps
-    }
-
-    inputs.properties(expandProps)
-}
-
-publishing {
-    publications {
-        register('mavenJava', MavenPublication) {
-            artifactId base.archivesName.get()
-            from components.java
-        }
-    }
-    repositories {
-        // Only configured in the release workflow, which provides these variables
-        if (System.getenv('GITHUB_REPOSITORY') && System.getenv('GITHUB_TOKEN')) {
-            maven {
-                name = 'GitHubPackages'
-                url = "https://maven.pkg.github.com/${System.getenv('GITHUB_REPOSITORY').toLowerCase()}"
-                credentials {
-                    username = System.getenv('GITHUB_ACTOR')
-                    password = System.getenv('GITHUB_TOKEN')
-                }
-            }
-        }
+    inputs.properties(values)
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta', 'fabric.mod.json', '*.mixins.json']) {
+        expand values
     }
 }
 

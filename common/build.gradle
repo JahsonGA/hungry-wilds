@@ -1,3 +1,4 @@
+// Code for every mod loader. It can only use Minecraft itself, not Forge, NeoForge or Fabric.
 plugins {
     id 'multiloader-common'
     id 'net.neoforged.moddev.legacyforge'
@@ -5,9 +6,6 @@ plugins {
 
 legacyForge {
     mcpVersion = minecraft_version
-    if (file("src/main/resources/META-INF/accesstransformer.cfg").exists()) {
-        accessTransformers = ["src/main/resources/META-INF/accesstransformer.cfg"]
-    }
     parchment {
         minecraftVersion = parchment_minecraft
         mappingsVersion = parchment_version
@@ -15,27 +13,10 @@ legacyForge {
 }
 
 dependencies {
-    compileOnly group: 'org.spongepowered', name: 'mixin', version: '0.8.5'
+    compileOnly 'org.spongepowered:mixin:0.8.5'
 
-    // The tests cover the parts of the mod that don't touch Minecraft classes
-    testImplementation 'com.google.code.gson:gson:2.10'
+    testImplementation 'com.google.code.gson:gson:2.10' // The settings file is read with it
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-}
-
-configurations {
-    commonJava {
-        canBeResolved = false
-        canBeConsumed = true
-    }
-    commonResources {
-        canBeResolved = false
-        canBeConsumed = true
-    }
-}
-
-artifacts {
-    commonJava sourceSets.main.java.sourceDirectories.singleFile
-    commonResources sourceSets.main.resources.sourceDirectories.singleFile
 }

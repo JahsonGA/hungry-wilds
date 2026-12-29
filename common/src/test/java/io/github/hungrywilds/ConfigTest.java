@@ -64,4 +64,14 @@ class ConfigTest {
         assertEquals(200.0 / 1200.0, config.hungerPerSecond(true), 1e-6);
         assertEquals(24.0, config.range(16.0, true));
     }
+
+    @Test
+    void biggerHoardsBringMoreAnimals() {
+        HungryWildsConfig config = new HungryWildsConfig();
+        assertEquals(0.0, config.hoardChance(127, false));
+        assertEquals(0.02, config.hoardChance(128, false), 1e-9);
+        assertEquals(0.04, config.hoardChance(256, false), 1e-9);
+        assertEquals(0.04, config.hoardChance(128, true), 1e-9);
+        assertEquals(0.25, config.hoardChance(1_000_000, false), 1e-9);
+    }
 }

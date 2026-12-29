@@ -16,11 +16,21 @@ public final class HungryTags {
     public static final TagKey<EntityType<?>> BREAKERS = entity("breakers");
     /** Smaller animals: they take dropped food, food blocks and food in open containers, but break nothing. */
     public static final TagKey<EntityType<?>> SCAVENGERS = entity("scavengers");
+    /** Wild plant eaters: they graze ripe crops as well as taking what scavengers take. Breakers can be both. */
+    public static final TagKey<EntityType<?>> CROP_EATERS = entity("crop_eaters");
+    /** Livestock: they eat what crop eaters eat, unless that is turned off in the settings. */
+    public static final TagKey<EntityType<?>> FARM_ANIMALS = entity("farm_animals");
+    /** Stay together with others of their kind, as a herd or a pack. */
+    public static final TagKey<EntityType<?>> HERDS = entity("herds");
     /** Hunted by predators. */
     public static final TagKey<EntityType<?>> PREY = entity("prey");
 
     /** Blocks that are food themselves, such as cakes, pies, feasts and crates. */
     public static final TagKey<Block> FOOD_BLOCKS = block("food_blocks");
+    /** Plants that crop eaters graze once ripe, on top of everything that grows like wheat. They need an "age". */
+    public static final TagKey<Block> CROPS = block("crops");
+    /** Blocks that only plant eaters and farm animals eat, such as hay bales. */
+    public static final TagKey<Block> FODDER_BLOCKS = block("fodder");
     /** Doors, gates and trapdoors that breakers smash. */
     public static final TagKey<Block> BARRIERS = block("barriers");
     /** Walls that a wide breaker may knock out beside a door. */
@@ -32,6 +42,8 @@ public final class HungryTags {
     /** Never raided or broken. */
     public static final TagKey<Block> PROTECTED = block("protected");
 
+    /** Items that only plant eaters and farm animals eat, though players can't, such as wheat. */
+    public static final TagKey<Item> FODDER = TagKey.create(Registries.ITEM, id("fodder"));
     /** Food that animals leave alone. */
     public static final TagKey<Item> IGNORED_FOOD = TagKey.create(Registries.ITEM, id("ignored_food"));
 

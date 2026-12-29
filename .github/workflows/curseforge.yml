@@ -1,0 +1,46 @@
+name: CurseForge
+
+# Uploads the jars of a GitHub release to CurseForge, with that release's changes as the changelog.
+# The Release workflow calls it after every release. Run it by hand to upload a release that is already out.
+# Running it twice for the same release uploads the files twice, so use "Re-run failed jobs" after a failure.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+    secrets:
+      CURSEFORGE_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to upload, such as v1.2.3 or v1.2.3v4-beta
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: CurseForge ${{ matrix.loader }}
+    runs-on: ubuntu-latest
+    strategy:
+      # One job for each file, so a retry only uploads the ones that failed
+      fail-fast: false
+      matrix:
+        loader: [forge, neoforge, fabric]
+    env:
+      TAG: ${{ inputs.tag }}
+      LOADER: ${{ matrix.loader }}
+      GH_TOKEN: ${{ github.token }}
+      CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get the released jar
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*-$LOADER-*.jar" --dir jars
+      - name: Upload it
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: node .github/scripts/curseforge.mjs "$TAG" "$LOADER"

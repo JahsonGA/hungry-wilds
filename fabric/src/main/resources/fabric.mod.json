@@ -1,26 +1,31 @@
 {
   "schemaVersion": 1,
   "id": "${mod_id}",
-  "version": "${version}",
+  "version": "${mod_version}",
   "name": "${mod_name}",
-  "description": "${description}",
+  "description": "${mod_description}",
   "authors": [
     "${mod_author}"
   ],
-  "license": "${license}",
+  "contact": {
+    "homepage": "${repo_url}",
+    "sources": "${repo_url}",
+    "issues": "${repo_url}/issues"
+  },
+  "license": "${mod_license}",
   "environment": "*",
   "entrypoints": {
     "main": [
-      "io.github.hungrywilds.fabric.HungryWildsFabric"
+      "${mod_group}.fabric.HungryWildsFabric"
     ]
   },
   "mixins": [
     "${mod_id}.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.14",
-    "fabric-resource-loader-v0": "*",
+    "fabricloader": ">=${fabric_loader_version}",
+    "fabric-api": "*",
     "minecraft": "${minecraft_version}",
-    "java": ">=17"
+    "java": ">=${java_version}"
   }
 }

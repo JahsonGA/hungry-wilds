@@ -7,8 +7,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -26,6 +30,8 @@ public final class Foods {
 
     /** Nutrition of one bite or serving, about the same as a slice of pie. */
     private static final int BITE_NUTRITION = 4;
+    /** Nutrition of one crop plant. A starving animal clears about eight of them. */
+    private static final int CROP_NUTRITION = 3;
     /** Nutrition of a whole block with no bites, such as a crate of carrots. */
     private static final int WHOLE_BLOCK_NUTRITION = 15;
 
@@ -38,8 +44,18 @@ public final class Foods {
         return !stack.isEmpty() && stack.isEdible() && !stack.is(HungryTags.IGNORED_FOOD);
     }
 
+    /** The same for one kind of animal. Plant eaters also want fodder, which isn't food for players. */
+    public static boolean isFood(ItemStack stack, boolean plantEater) {
+        return isFood(stack) || plantEater && stack.is(HungryTags.FODDER) && !stack.is(HungryTags.IGNORED_FOOD);
+    }
+
     /** How much one of this item lowers an animal's hunger. */
     public static double value(ItemStack stack) {
+        if (!stack.isEdible() && stack.is(HungryTags.FODDER)) {
+            // A hay bale is nine wheat, so it fills an animal like any other whole block of food
+            int fodder = stack.getItem() instanceof BlockItem ? WHOLE_BLOCK_NUTRITION : CROP_NUTRITION;
+            return fodder * HungryWilds.config().hungerPerNutrition;
+        }
         FoodProperties food = stack.getItem().getFoodProperties();
         // Some mods work their nutrition out later, so anything edible counts for at least one point
         int nutrition = food == null ? 1 : Math.max(1, food.getNutrition());
@@ -57,7 +73,7 @@ public final class Foods {
 
     // ---- Containers ----
 
-    public static boolean hasFood(BlockEntity blockEntity) {
+    public static boolean hasFood(BlockEntity blockEntity, boolean plantEater) {
         // Looking inside an unopened loot chest would create its loot early, so animals ignore those.
         // The loot table is only visible from here in the saved data.
         if (blockEntity instanceof RandomizableContainerBlockEntity
@@ -66,12 +82,29 @@ public final class Foods {
         }
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (isFood(store.peek(slot))) {
+                if (isFood(store.peek(slot), plantEater)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+
+    /** How many food items are inside. Like hasFood, it leaves unopened loot chests alone. */
+    public static int countFood(BlockEntity blockEntity) {
+        if (!hasFood(blockEntity, false)) {
+            return 0;
+        }
+        int count = 0;
+        for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
+            for (int slot = 0; slot < store.size(); slot++) {
+                ItemStack stack = store.peek(slot);
+                if (isFood(stack)) {
+                    count += stack.getCount();
+                }
+            }
+        }
+        return count;
     }
 
     /** Whether breaking the block would leave its contents inside the item, out of the animal's reach. */
@@ -115,6 +148,41 @@ public final class Foods {
         }
         level.destroyBlock(pos, false);
         return WHOLE_BLOCK_NUTRITION * HungryWilds.config().hungerPerNutrition;
+    }
+
+    // ---- Crops and fodder ----
+
+    /** Whether a plant eater can eat this block, besides the blocks that every animal eats. */
+    public static boolean isPlantFood(BlockState state) {
+        return state.is(HungryTags.FODDER_BLOCKS) || isRipeCrop(state);
+    }
+
+    /**
+     * Whether this is a crop worth eating. Seedlings aren't, so a field that was just grazed or planted is left to grow.
+     * Nearly every crop, from other mods too, is a CropBlock like wheat. The tag adds plants that aren't.
+     */
+    public static boolean isRipeCrop(BlockState state) {
+        if (state.getBlock() instanceof CropBlock crop) {
+            return crop.isMaxAge(state) && property(state, "age") != null;
+        }
+        if (!state.is(HungryTags.CROPS)) {
+            return false;
+        }
+        IntegerProperty age = property(state, "age");
+        return age != null && state.getValue(age).equals(Collections.max(age.getPossibleValues()));
+    }
+
+    /**
+     * Grazes a ripe crop down to a seedling. The harvest is lost, but the plant grows back.
+     *
+     * @return how much hunger that takes away
+     */
+    public static double eatCrop(Level level, BlockPos pos, BlockState state) {
+        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
+        IntegerProperty age = property(state, "age");
+        // Changing only the age keeps the rest of the plant as it was, such as the rope a tomato vine climbs
+        level.setBlockAndUpdate(pos, state.setValue(age, Collections.min(age.getPossibleValues())));
+        return CROP_NUTRITION * HungryWilds.config().hungerPerNutrition;
     }
 
     /** Finds a property by name, so that blocks from other mods work without depending on them. */

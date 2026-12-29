@@ -1,16 +1,26 @@
 # Hungry Wilds
 
-Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge and Fabric. Early version, not yet tested in a full game.
+Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge, NeoForge and Fabric.
 
 - **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
 - **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
+- **Plant eaters** such as moose, deer, elephants and boars also graze ripe crops down to seedlings, and eat wheat and hay bales.
+- **Farm animals** get hungry too, and eat the same things as plant eaters. A name tag or a lead stops them, and so does `farmAnimalsEat` in the settings.
 - **Large animals** also break doors, gates, trapdoors and closed containers. Iron doors stop them.
+- **Hoards** of food, from about two stacks in one place, draw large animals. The more food, the more often one turns up.
+- **Herds:** animals such as bison, deer, cattle and wolves stay together. Wild herds and packs travel, and come to a hoard as a group.
 - **Predators** attack farm animals and players, and notice players carrying food from farther away.
 - **Safe:** pets, babies, and animals on a lead or with a name tag don't raid. Pets and named animals aren't hunted.
 
 Works with animals from Naturalist, Alex's Mobs, Let's Do Wilder Nature and Meadow, Critters n' Crawlers, Environmental, Faunify and Wildlife, as well as the vanilla polar bear, wolf, fox and farm animals. None of these mods is required, and other animals can be added with the tags below.
 
 Only the server, or the player hosting the world, needs the mod.
+
+## Install
+
+Download the file for your mod loader from the [releases page](https://github.com/JahsonGA/hungry-wilds/releases) and put it in the `mods` folder. On Fabric, you also need [Fabric API](https://modrinth.com/mod/fabric-api).
+
+Found a problem? [Report it here](https://github.com/JahsonGA/hungry-wilds/issues/new/choose).
 
 ## Settings
 
@@ -23,8 +33,13 @@ Which animals and blocks take part is set by datapack tags in `data/hungrywilds/
 | `entity_types/predators` | Attack players and prey |
 | `entity_types/breakers` | Large animals that break things |
 | `entity_types/scavengers` | Small animals that only steal |
+| `entity_types/crop_eaters` | Plant eaters that graze ripe crops |
+| `entity_types/farm_animals` | Livestock that gets hungry too |
+| `entity_types/herds` | Animals that stay together |
 | `entity_types/prey` | Animals that get hunted |
 | `blocks/food_blocks` | Blocks that are food |
+| `blocks/crops` | Extra plants to graze, besides crops that grow like wheat |
+| `blocks/fodder`, `items/fodder` | Hay bales and wheat, which only plant eaters and farm animals eat |
 | `blocks/open_containers` | Containers any animal can take from |
 | `blocks/barriers`, `blocks/doorway_walls` | What large animals smash to get in |
 | `blocks/keeps_contents` | Containers emptied but not broken |
@@ -40,10 +55,48 @@ In a copy of a world, with cheats on. The first command makes a starving bear:
 /season set mid_winter
 ```
 
-## Build
+## Work on the mod
 
-Needs Java 17. Run `./gradlew build` (`gradlew.bat build` on Windows). The jars are in `forge/build/libs` and `fabric/build/libs`.
+| Folder | What goes there |
+| --- | --- |
+| `common` | Nearly everything. It can use Minecraft, but not Forge, NeoForge or Fabric |
+| `forge`, `neoforge`, `fabric` | How each loader starts the mod, and its version of `Platform` |
+| `common/src/test` | Quick tests that don't need the game |
+| `common/src/gametest` | Tests that run in a real world, on all three loaders |
+
+You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
+
+| Command | What it does |
+| --- | --- |
+| `./gradlew build` | Builds the three jars and runs the unit tests. The jars are in `build/libs` in each loader's folder |
+| `./gradlew :forge:runGameTest` | Runs the game tests without opening the game. Also `:neoforge:` and `:fabric:` |
+| `./gradlew :forge:runClient` | Opens the game with the mod. Also `:neoforge:` and `:fabric:` |
+
+## Releases
+
+| Branch | `mod_version` | Release | File |
+| --- | --- | --- | --- |
+| `beta` | `1.2.3v4` | Pre-release `v1.2.3v4-beta` | `HungryWilds-forge-1.20.1-1.2.3v4-beta.jar` |
+| `main` | `1.2.3` | Full release `v1.2.3` | `HungryWilds-forge-1.20.1-1.2.3.jar` |
+
+1. Work on a branch and open a pull request into `beta`. Write `Fixes #12` in a commit message when it solves an issue.
+2. To release a beta, raise the number after the `v` in `mod_version` in `gradle.properties`, and add what changed to `CHANGELOG.md`. Once that is on `beta` and every test passes on all three loaders, the beta is released.
+3. When the beta is good, change `mod_version` on `beta` to the full version, such as `1.2.3`. That releases nothing yet.
+4. Open a pull request from `beta` into `main` and choose **Create a merge commit**. The tests run again, and then the full release is published.
+5. Start the next version on `beta`, such as `1.2.4v1`.
+
+When a version is fully released, its betas and those of every lower version are marked **[Archived]** on GitHub, with a link to the new version. After `1.0.0`, for example, `0.1.0v6` and `1.0.0v1` are archived, but `1.0.1v1` isn't. The files stay available. CurseForge has no way to do this automatically, so archive the old betas there by hand.
+
+If a test fails on any loader, nothing is released. `main` never takes a beta version: with `1.2.3v4`, the **Version to release** check fails on the pull request, and so does the build on `main`. A release also stops if a file name, or the version inside a jar, is anything but `1.2.3`.
+
+Each release page has the three jars, the changes, the issues solved and reported since the last release, and links. Add your CurseForge, Modrinth, wiki and Discord pages in `gradle.properties`.
+
+The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-1.20.1`, and a build script uses `hungrywilds:forge-1.20.1:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the **Packages** job fails, choose **Re-run failed jobs** on that run.
+
+Each release is also uploaded to CurseForge, with its changes as the changelog. [Set it up once](curseforge/README.md#automatic-uploads); until then, that step is skipped.
+
+To see a release page before publishing it, run `node .github/scripts/release.mjs preview beta`. It needs Node.js and the [GitHub CLI](https://cli.github.com).
 
 ## License
 
-LGPL-3.0-only. See [LICENSE](LICENSE). Build scripts are based on the CC0 [MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template).
+LGPL-3.0-only. See [LICENSE](LICENSE). Build scripts are based on the CC0 [MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template), by way of [minecraft-mod-template](https://github.com/JahsonGA/minecraft-mod-template).

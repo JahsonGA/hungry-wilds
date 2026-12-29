@@ -1,0 +1,53 @@
+name: Test
+
+# Builds the mod and runs every test on Forge, NeoForge and Fabric.
+# Runs on pull requests, and the Release workflow calls it before releasing anything.
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      channel:
+        description: beta or stable, which decides the version in the jar names
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release-script:
+    name: Release script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node --test .github/scripts/*.test.mjs
+
+  loader:
+    name: ${{ matrix.loader }}
+    runs-on: ubuntu-latest
+    strategy:
+      # Let the others finish when one fails, so a single run shows every problem
+      fail-fast: false
+      matrix:
+        loader: [forge, neoforge, fabric]
+    env:
+      LOADER: ${{ matrix.loader }}
+      CHANNEL: ${{ inputs.channel || 'dev' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build and run the unit tests
+        run: ./gradlew :common:test ":$LOADER:build" "-Pchannel=$CHANNEL" --stacktrace
+      # The Release workflow publishes these exact files, so what players get is what was built here
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jar-${{ matrix.loader }}
+          path: ${{ matrix.loader }}/build/libs/*.jar
+          if-no-files-found: error
+      - name: Run the game tests
+        run: ./gradlew ":$LOADER:runGameTest" --stacktrace
