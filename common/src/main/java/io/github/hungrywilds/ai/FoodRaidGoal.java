@@ -88,7 +88,7 @@ public class FoodRaidGoal extends Goal {
     @Override
     public boolean canUse() {
         long now = mob.level().getGameTime();
-        if (now < nextSearch || mob.getTarget() != null || !HungryMob.isHungry(mob)) {
+        if (now < nextSearch || mob.getTarget() != null || !HungryMob.isHungry(mob) || isTempted()) {
             return false;
         }
         // The random part spreads the searches of a herd over several ticks
@@ -102,6 +102,11 @@ public class FoodRaidGoal extends Goal {
         return FoodFinder.find(level(), mob, breaker, eatsCrops(), HungryMob.smellRange(mob), skipUntil::containsKey);
     }
 
+    /** Large animals are after more than a handful, so they carry on. */
+    private boolean isTempted() {
+        return !breaker && cropEater && HungryMob.isTempted(mob);
+    }
+
     private boolean eatsCrops() {
         return cropEater && HungryWilds.config().eatCrops;
     }
@@ -109,7 +114,8 @@ public class FoodRaidGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         // Being attacked, or spotting prey, gives the animal a target and ends the raid
-        return target != null && raidTicks < MAX_RAID_TICKS && mob.getTarget() == null && HungryMob.wantsMore(mob);
+        return target != null && raidTicks < MAX_RAID_TICKS && mob.getTarget() == null && HungryMob.wantsMore(mob)
+                && !isTempted();
     }
 
     @Override
@@ -209,7 +215,7 @@ public class FoodRaidGoal extends Goal {
 
     private boolean isStillThere() {
         if (target.item() != null) {
-            return target.item().isAlive() && Foods.isFood(target.item().getItem());
+            return target.item().isAlive() && Foods.isFood(target.item().getItem(), eatsCrops());
         }
         // Another animal or player may have got there first. Checking an inventory each tick would be wasteful
         if (raidTicks % 20 != 0) {
@@ -217,8 +223,8 @@ public class FoodRaidGoal extends Goal {
         }
         BlockState state = level().getBlockState(target.pos());
         BlockEntity blockEntity = level().getBlockEntity(target.pos());
-        return Foods.isFoodBlock(state) || eatsCrops() && Foods.isRipeCrop(state)
-                || blockEntity != null && Foods.hasFood(blockEntity);
+        return Foods.isFoodBlock(state) || eatsCrops() && Foods.isPlantFood(state)
+                || blockEntity != null && Foods.hasFood(blockEntity, eatsCrops());
     }
 
     // ---- Getting there ----
@@ -273,12 +279,9 @@ public class FoodRaidGoal extends Goal {
 
     /** A path to a spot right next to the destination, or as close as the animal can get. */
     private Path findPath(BlockPos destination) {
-        if (barrier == null && target.item() != null) {
-            return mob.getNavigation().createPath(destination, 1); // Food on the ground can be stood on
-        }
         // The game tracks a wide animal by the block at its low x and z corner. Coming from the west or north, that
-        // corner is still two or more blocks away when the animal's body already touches a door or chest.
-        // Aiming at the shifted positions as well makes every side count as next to the block
+        // corner is still two or more blocks away when the animal's body already touches a door, a chest or food on the ground.
+        // Aiming at the shifted positions as well makes every side count as next to it
         int width = Mth.floor(mob.getBbWidth() + 1.0F); // The same sum the game's pathfinding uses
         Set<BlockPos> spots = new HashSet<>();
         for (int x = 0; x < width; x++) {
@@ -395,7 +398,7 @@ public class FoodRaidGoal extends Goal {
     private void workOnBlock(BlockPos pos) {
         BlockState state = level().getBlockState(pos);
         boolean crop = eatsCrops() && Foods.isRipeCrop(state);
-        if (crop || Foods.isFoodBlock(state)) {
+        if (crop || Foods.isFoodBlock(state) || eatsCrops() && Foods.isPlantFood(state)) {
             if (++workTicks >= BITE_TICKS) {
                 workTicks = 0;
                 if (Platform.INSTANCE.mayDestroy(mob, pos, state)) {
@@ -426,7 +429,7 @@ public class FoodRaidGoal extends Goal {
     private void takeOne(BlockEntity blockEntity) {
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (Foods.isFood(store.peek(slot))) {
+                if (Foods.isFood(store.peek(slot), eatsCrops())) {
                     ItemStack taken = store.take(slot, 1);
                     if (!taken.isEmpty()) {
                         swallow(taken);
@@ -446,7 +449,7 @@ public class FoodRaidGoal extends Goal {
         }
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (Foods.isFood(store.peek(slot))) {
+                if (Foods.isFood(store.peek(slot), eatsCrops())) {
                     ItemStack taken = store.take(slot, store.peek(slot).getCount());
                     if (!taken.isEmpty()) {
                         Block.popResource(level(), pos, taken);

@@ -6,6 +6,7 @@ import io.github.hungrywilds.ai.HungryMob;
 import io.github.hungrywilds.world.Hoards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
@@ -15,6 +16,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -61,9 +63,20 @@ public final class ModGameTests {
         add(tests, "iron_door_holds", 1700, ModGameTests::ironDoorHolds);
         add(tests, "pack_runs_out_of_food", 900, ModGameTests::packRunsOutOfFood);
         add(tests, "rabbit_eats_ripe_crops", 1500, ModGameTests::rabbitEatsRipeCrops);
+        for (EntityType<? extends Mob> type : List.of(EntityType.COW, EntityType.PIG, EntityType.SHEEP,
+                EntityType.GOAT, EntityType.CHICKEN)) {
+            String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+            add(tests, name + "_eats_crop_and_melon", 1500, helper -> farmAnimalEats(helper, type));
+        }
+        add(tests, "cow_eats_wheat_and_hay", 1500, ModGameTests::cowEatsWheatAndHay);
+        add(tests, "cow_follows_wheat_first", 900, ModGameTests::cowFollowsWheatFirst);
         add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
         add(tests, "hoard_brings_a_bear", 2400, ModGameTests::hoardBringsABear);
         add(tests, "small_store_is_no_hoard", 100, ModGameTests::smallStoreIsNoHoard);
+        add(tests, "cows_come_together", 1200, helper -> comeTogether(helper, EntityType.COW));
+        add(tests, "wolves_come_together", 1200, helper -> comeTogether(helper, EntityType.WOLF));
+        add(tests, "wolf_pack_travels", 6000, ModGameTests::wolfPackTravels);
+        add(tests, "herds_come_to_hoards_as_a_group", 100, ModGameTests::herdsComeToHoardsAsAGroup);
         add(tests, "wolf_hunts_pig", 1500, ModGameTests::wolfHuntsPig);
         add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
         add(tests, "named_bear_does_nothing", 900, ModGameTests::namedBearDoesNothing);
@@ -158,11 +171,61 @@ public final class ModGameTests {
         });
     }
 
+    /** Farm animals eat crops and food blocks, but they break nothing. */
+    private static void farmAnimalEats(GameTestHelper helper, EntityType<? extends Mob> type) {
+        prepare(helper);
+        BlockPos melon = MIDDLE.east(3);
+        BlockPos chest = MIDDLE.south(4);
+        plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        helper.setBlock(melon, Blocks.MELON);
+        chest(helper, chest, 4);
+        Mob animal = hungry(helper, type, new BlockPos(7, 2, 10));
+        helper.succeedWhen(() -> {
+            helper.assertBlockState(MIDDLE, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) < 7,
+                    () -> "The wheat wasn't eaten");
+            helper.assertBlockNotPresent(Blocks.MELON, melon);
+            helper.assertBlockPresent(Blocks.CHEST, chest);
+            assertAte(helper, animal);
+        });
+    }
+
+    /** Wheat and hay aren't food for players, so the game itself doesn't call them edible. */
+    private static void cowEatsWheatAndHay(GameTestHelper helper) {
+        prepare(helper);
+        helper.setBlock(MIDDLE, Blocks.HAY_BLOCK);
+        helper.spawnItem(Items.WHEAT, 14, 2, 14);
+        Mob cow = hungry(helper, EntityType.COW, new BlockPos(5, 2, 5));
+        helper.succeedWhen(() -> {
+            helper.assertBlockNotPresent(Blocks.HAY_BLOCK, MIDDLE);
+            helper.assertItemEntityNotPresent(Items.WHEAT, MIDDLE, 12);
+            assertAte(helper, cow);
+        });
+    }
+
+    /** A hungry cow must still follow a player who holds out wheat, or herds couldn't be led. */
+    private static void cowFollowsWheatFirst(GameTestHelper helper) {
+        prepare(helper);
+        plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        ServerPlayer player = player(helper, new BlockPos(6, 2, 6));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT));
+        Mob cow = hungry(helper, EntityType.COW, new BlockPos(10, 2, 10));
+        helper.runAfterDelay(400, () -> {
+            helper.assertBlockState(MIDDLE, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) == 7,
+                    () -> "The cow ate the crop instead of following the player");
+            helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+            helper.succeedWhen(() -> assertAte(helper, cow)); // With the player gone, it goes and eats
+        });
+    }
+
     private static void bearIgnoresCrops(GameTestHelper helper) {
         prepare(helper);
         plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        helper.setBlock(MIDDLE.east(3), Blocks.HAY_BLOCK);
+        helper.spawnItem(Items.WHEAT, 10, 2, 8);
         hungry(helper, EntityType.POLAR_BEAR, new BlockPos(8, 2, 12));
         helper.runAfterDelay(600, () -> {
+            helper.assertBlockPresent(Blocks.HAY_BLOCK, MIDDLE.east(3));
+            helper.assertItemEntityPresent(Items.WHEAT, new BlockPos(10, 2, 8), 3);
             helper.assertBlockState(MIDDLE, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) == 7,
                     () -> "The bear ate the wheat");
             helper.succeed();
@@ -200,6 +263,59 @@ public final class ModGameTests {
         List<Hoards.Hoard> hoards = Hoards.find(helper.getLevel(), helper.absolutePos(MIDDLE));
         helper.assertTrue(hoards.isEmpty(), "One stack of bread counted as a hoard: " + hoards);
         helper.succeed();
+    }
+
+    // ---- Herds ----
+
+    /** Four animals in the corners, about 20 blocks apart, gather around the leader and stay there. */
+    private static void comeTogether(GameTestHelper helper, EntityType<? extends Mob> type) {
+        prepare(helper);
+        wall(helper);
+        List<Mob> herd = new ArrayList<>();
+        for (BlockPos corner : List.of(new BlockPos(2, 2, 2), new BlockPos(21, 2, 2), new BlockPos(2, 2, 21),
+                new BlockPos(21, 2, 21))) {
+            herd.add(calm(helper, type, corner));
+        }
+        helper.succeedWhen(() -> assertTogether(helper, herd, 11));
+    }
+
+    /** The pack goes somewhere by itself, and nobody is left behind. */
+    private static void wolfPackTravels(GameTestHelper helper) {
+        prepare(helper);
+        steps(helper);
+        List<Mob> pack = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            pack.add(calm(helper, EntityType.WOLF, MIDDLE.east(i * 2)));
+        }
+        Vec3 start = pack.get(0).position();
+        helper.succeedWhen(() -> {
+            for (Mob wolf : pack) {
+                ((HungryMob) wolf).hungrywilds$setHunger(0); // So that it isn't looking for food that moves them
+                helper.assertTrue(!wolf.position().closerThan(start, 14), "A wolf is still where it started");
+            }
+            assertTogether(helper, pack, 14);
+        });
+    }
+
+    private static void herdsComeToHoardsAsAGroup(GameTestHelper helper) {
+        prepare(helper);
+        ServerLevel level = helper.getLevel();
+        BlockPos hoard = helper.absolutePos(MIDDLE);
+        List<Mob> wolves = Hoards.spawnGroupNear(level, hoard, EntityType.WOLF, 3, level.random);
+        helper.assertTrue(wolves.size() == 2 || wolves.size() == 3, wolves.size() + " wolves came");
+        assertTogether(helper, wolves, 8);
+        int one = Hoards.spawnGroupNear(level, hoard, EntityType.WOLF, 1, level.random).size();
+        helper.assertTrue(one == 1, "Room for one, but " + one + " came");
+        int bears = Hoards.spawnGroupNear(level, hoard, EntityType.POLAR_BEAR, 3, level.random).size();
+        helper.assertTrue(bears == 1, "Bears live alone, but " + bears + " came");
+        helper.succeed();
+    }
+
+    private static void assertTogether(GameTestHelper helper, List<Mob> herd, double distance) {
+        for (Mob mob : herd) {
+            double away = mob.distanceTo(herd.get(0));
+            helper.assertTrue(away <= distance, "One is " + away + " blocks from the leader");
+        }
     }
 
     // ---- Hunting ----
@@ -242,6 +358,7 @@ public final class ModGameTests {
         Wolf wolf = hungry(helper, EntityType.WOLF, new BlockPos(6, 2, 6));
         wolf.setTame(true);
         Mob pig = helper.spawn(EntityType.PIG, MIDDLE);
+        ((HungryMob) pig).hungrywilds$setHunger(0); // Or the pig might eat the bread itself
         helper.spawnItem(Items.BREAD, 8, 2, 8);
         helper.runAfterDelay(800, () -> {
             helper.assertTrue(pig.isAlive(), "A pet killed the pig");
@@ -336,6 +453,25 @@ public final class ModGameTests {
         mob.setBaby(false); // Some animals spawn as babies at random, and those never raid
         ((HungryMob) mob).hungrywilds$setHunger(100);
         return mob;
+    }
+
+    /** A grown animal that isn't hungry. */
+    private static Mob calm(GameTestHelper helper, EntityType<? extends Mob> type, BlockPos pos) {
+        Mob mob = hungry(helper, type, pos);
+        ((HungryMob) mob).hungrywilds$setHunger(0);
+        return mob;
+    }
+
+    /** A wall around the test floor, so that animals can't fall off. */
+    private static void wall(GameTestHelper helper) {
+        for (int i = 0; i < 24; i++) {
+            for (int y = 2; y < 4; y++) {
+                for (BlockPos pos : List.of(new BlockPos(i, y, 0), new BlockPos(i, y, 23), new BlockPos(0, y, i),
+                        new BlockPos(23, y, i))) {
+                    helper.setBlock(pos, Blocks.STONE);
+                }
+            }
+        }
     }
 
     /** A player in survival mode. The game has its own stand-in for tests, but Forge can't log that one in. */

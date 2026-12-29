@@ -3,6 +3,7 @@ package io.github.hungrywilds.mixin;
 import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.FoodRaidGoal;
+import io.github.hungrywilds.ai.HerdGoal;
 import io.github.hungrywilds.ai.HungryMob;
 import io.github.hungrywilds.ai.HuntGoal;
 import io.github.hungrywilds.ai.SimpleAttackGoal;
@@ -69,15 +70,21 @@ public abstract class MobMixin implements HungryMob {
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void hungrywilds$addGoals(EntityType<? extends Mob> type, Level level, CallbackInfo ci) {
-        if (level == null || level.isClientSide || !((Object) this instanceof PathfinderMob mob)
-                || !HungryMob.takesPart(type)) {
+        if (level == null || level.isClientSide || !((Object) this instanceof PathfinderMob mob)) {
+            return;
+        }
+        if (type.is(HungryTags.HERDS)) {
+            this.goalSelector.addGoal(4, new HerdGoal(mob)); // After food, before strolling around
+        }
+        if (!HungryMob.takesPart(type)) {
             return;
         }
         this.hungrywilds$active = true;
         // Start at a random point so that a whole pack doesn't get hungry at the same moment
         this.hungrywilds$hunger = mob.getRandom().nextFloat() * 50.0F;
 
-        this.goalSelector.addGoal(3, new FoodRaidGoal(mob, type.is(HungryTags.BREAKERS), type.is(HungryTags.CROP_EATERS)));
+        this.goalSelector.addGoal(3, new FoodRaidGoal(mob, type.is(HungryTags.BREAKERS),
+                type.is(HungryTags.CROP_EATERS) || type.is(HungryTags.FARM_ANIMALS)));
         if (type.is(HungryTags.PREDATORS)) {
             // Priority 5 leaves the animal's own reasons to fight, such as being hit, in charge
             this.targetSelector.addGoal(5, new HuntGoal(mob));

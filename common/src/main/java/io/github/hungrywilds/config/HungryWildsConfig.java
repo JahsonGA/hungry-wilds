@@ -45,8 +45,11 @@ public final class HungryWildsConfig {
     @Comment("How far away, in blocks, a hungry animal can smell food")
     public double smellRange = 24.0;
 
-    @Comment("Whether plant eaters such as moose and deer graze ripe crops")
+    @Comment("Whether plant eaters such as moose and deer graze ripe crops, and eat wheat and hay bales")
     public boolean eatCrops = true;
+
+    @Comment("Whether cows, pigs, sheep, goats and chickens get hungry and look for food too")
+    public boolean farmAnimalsEat = true;
 
     @Comment("Whether large animals break doors, gates and trapdoors to reach food")
     public boolean breakBarriers = true;
@@ -59,6 +62,11 @@ public final class HungryWildsConfig {
 
     @Comment("Large animals can't break blocks harder than this. Chest 2.5, wooden door 3, iron door 5")
     public double maxBreakHardness = 4.0;
+
+    // ---- Herds ----
+
+    @Comment("Whether animals such as bison, deer and wolves stay together and travel as a herd or pack")
+    public boolean animalsFormHerds = true;
 
     // ---- Hoards ----
 
