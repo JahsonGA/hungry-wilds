@@ -7,6 +7,7 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 - **Get hungry:** a fed animal is starving after 20 minutes. They start looking for food at the halfway point.
 - **Steal:** they eat dropped food, food blocks such as cakes and melons, and food in open containers.
 - **Graze your fields:** moose, deer, elephants, boars and other plant eaters eat ripe crops down to seedlings. The plants grow back, but the harvest is gone.
+- **Farm animals too:** cows, pigs, sheep, goats and chickens get hungry and eat ripe crops, food blocks and dropped food. They never break doors or chests, and they still follow you when you hold out their food.
 - **Break in:** large animals, such as bears, boars and elephants, smash wooden doors, gates, trapdoors and closed chests. If a doorway is too narrow, they break the wood beside it.
 - **Come for your hoard:** storing two or more stacks of food in one place draws large animals that live in the area. The more you store, the more often one turns up.
 - **Hunt:** wolves, bears, big cats and other predators attack farm animals and players. They notice you from farther away if you're carrying food.
@@ -44,7 +45,7 @@ The mod doesn't add any new animals. Datapacks can add animals from other mods, 
 
 ## Settings
 
-`config/hungrywilds.json5` sets how fast animals get hungry, how far they search and hunt, how long breaking in takes, how much food counts as a hoard, and whether they attack players, eat crops or break doors. Restart the game after changing it.
+`config/hungrywilds.json5` sets how fast animals get hungry, how far they search and hunt, how long breaking in takes, how much food counts as a hoard, and whether they attack players, eat crops or break doors, and whether farm animals get hungry. Restart the game after changing it.
 
 To stop all damage to blocks, use `/gamerule mobGriefing false`.
 

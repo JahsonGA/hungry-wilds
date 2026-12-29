@@ -18,6 +18,8 @@ public final class HungryTags {
     public static final TagKey<EntityType<?>> SCAVENGERS = entity("scavengers");
     /** Wild plant eaters: they graze ripe crops as well as taking what scavengers take. Breakers can be both. */
     public static final TagKey<EntityType<?>> CROP_EATERS = entity("crop_eaters");
+    /** Livestock: they eat what crop eaters eat, unless that is turned off in the settings. */
+    public static final TagKey<EntityType<?>> FARM_ANIMALS = entity("farm_animals");
     /** Hunted by predators. */
     public static final TagKey<EntityType<?>> PREY = entity("prey");
 

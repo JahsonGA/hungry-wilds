@@ -48,6 +48,9 @@ public final class HungryWildsConfig {
     @Comment("Whether plant eaters such as moose and deer graze ripe crops")
     public boolean eatCrops = true;
 
+    @Comment("Whether cows, pigs, sheep, goats and chickens get hungry and look for food too")
+    public boolean farmAnimalsEat = true;
+
     @Comment("Whether large animals break doors, gates and trapdoors to reach food")
     public boolean breakBarriers = true;
 

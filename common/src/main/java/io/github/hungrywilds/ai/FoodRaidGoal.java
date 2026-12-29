@@ -18,7 +18,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
@@ -88,7 +90,7 @@ public class FoodRaidGoal extends Goal {
     @Override
     public boolean canUse() {
         long now = mob.level().getGameTime();
-        if (now < nextSearch || mob.getTarget() != null || !HungryMob.isHungry(mob)) {
+        if (now < nextSearch || mob.getTarget() != null || !HungryMob.isHungry(mob) || isTempted()) {
             return false;
         }
         // The random part spreads the searches of a herd over several ticks
@@ -102,6 +104,18 @@ public class FoodRaidGoal extends Goal {
         return FoodFinder.find(level(), mob, breaker, eatsCrops(), HungryMob.smellRange(mob), skipUntil::containsKey);
     }
 
+    /**
+     * Whether a player close by is holding out food this animal follows, such as wheat for a cow. Without this, a
+     * hungry herd couldn't be led anywhere. Large animals are after more than a handful, so they carry on.
+     */
+    private boolean isTempted() {
+        if (breaker || !cropEater || !(mob instanceof Animal animal)) {
+            return false;
+        }
+        Player player = level().getNearestPlayer(mob, 10.0);
+        return player != null && (animal.isFood(player.getMainHandItem()) || animal.isFood(player.getOffhandItem()));
+    }
+
     private boolean eatsCrops() {
         return cropEater && HungryWilds.config().eatCrops;
     }
@@ -109,7 +123,8 @@ public class FoodRaidGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         // Being attacked, or spotting prey, gives the animal a target and ends the raid
-        return target != null && raidTicks < MAX_RAID_TICKS && mob.getTarget() == null && HungryMob.wantsMore(mob);
+        return target != null && raidTicks < MAX_RAID_TICKS && mob.getTarget() == null && HungryMob.wantsMore(mob)
+                && !isTempted();
     }
 
     @Override

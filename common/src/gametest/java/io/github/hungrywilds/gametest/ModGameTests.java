@@ -6,6 +6,7 @@ import io.github.hungrywilds.ai.HungryMob;
 import io.github.hungrywilds.world.Hoards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
@@ -15,6 +16,7 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -61,6 +63,12 @@ public final class ModGameTests {
         add(tests, "iron_door_holds", 1700, ModGameTests::ironDoorHolds);
         add(tests, "pack_runs_out_of_food", 900, ModGameTests::packRunsOutOfFood);
         add(tests, "rabbit_eats_ripe_crops", 1500, ModGameTests::rabbitEatsRipeCrops);
+        for (EntityType<? extends Mob> type : List.of(EntityType.COW, EntityType.PIG, EntityType.SHEEP,
+                EntityType.GOAT, EntityType.CHICKEN)) {
+            String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
+            add(tests, name + "_eats_crop_and_melon", 1500, helper -> farmAnimalEats(helper, type));
+        }
+        add(tests, "cow_follows_wheat_first", 900, ModGameTests::cowFollowsWheatFirst);
         add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
         add(tests, "hoard_brings_a_bear", 2400, ModGameTests::hoardBringsABear);
         add(tests, "small_store_is_no_hoard", 100, ModGameTests::smallStoreIsNoHoard);
@@ -158,6 +166,39 @@ public final class ModGameTests {
         });
     }
 
+    /** Farm animals eat crops and food blocks, but they break nothing. */
+    private static void farmAnimalEats(GameTestHelper helper, EntityType<? extends Mob> type) {
+        prepare(helper);
+        BlockPos melon = MIDDLE.east(3);
+        BlockPos chest = MIDDLE.south(4);
+        plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        helper.setBlock(melon, Blocks.MELON);
+        chest(helper, chest, 4);
+        Mob animal = hungry(helper, type, new BlockPos(7, 2, 10));
+        helper.succeedWhen(() -> {
+            helper.assertBlockState(MIDDLE, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) < 7,
+                    () -> "The wheat wasn't eaten");
+            helper.assertBlockNotPresent(Blocks.MELON, melon);
+            helper.assertBlockPresent(Blocks.CHEST, chest);
+            assertAte(helper, animal);
+        });
+    }
+
+    /** A hungry cow must still follow a player who holds out wheat, or herds couldn't be led. */
+    private static void cowFollowsWheatFirst(GameTestHelper helper) {
+        prepare(helper);
+        plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        ServerPlayer player = player(helper, new BlockPos(6, 2, 6));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT));
+        Mob cow = hungry(helper, EntityType.COW, new BlockPos(10, 2, 10));
+        helper.runAfterDelay(400, () -> {
+            helper.assertBlockState(MIDDLE, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) == 7,
+                    () -> "The cow ate the crop instead of following the player");
+            helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
+            helper.succeedWhen(() -> assertAte(helper, cow)); // With the player gone, it goes and eats
+        });
+    }
+
     private static void bearIgnoresCrops(GameTestHelper helper) {
         prepare(helper);
         plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
@@ -242,6 +283,7 @@ public final class ModGameTests {
         Wolf wolf = hungry(helper, EntityType.WOLF, new BlockPos(6, 2, 6));
         wolf.setTame(true);
         Mob pig = helper.spawn(EntityType.PIG, MIDDLE);
+        ((HungryMob) pig).hungrywilds$setHunger(0); // Or the pig might eat the bread itself
         helper.spawnItem(Items.BREAD, 8, 2, 8);
         helper.runAfterDelay(800, () -> {
             helper.assertTrue(pig.isAlive(), "A pet killed the pig");
