@@ -9,7 +9,7 @@ What to enter when creating the project at [authors.curseforge.com](https://auth
 | Game | Minecraft |
 | Class | Mods |
 | Name | Hungry Wilds |
-| Summary | Wild animals get hungry and come for your food: they raid chests, break down doors, and hunt farm animals and players. |
+| Summary | Wild animals get hungry and come for your food: they raid chests, break down doors, eat crops, and hunt farm animals and players. |
 | Description | [description.md](description.md) |
 | Logo | [logo.png](logo.png), 400x400 |
 | Main category | Mobs (under World Gen) |
@@ -17,8 +17,6 @@ What to enter when creating the project at [authors.curseforge.com](https://auth
 | License | GNU Lesser General Public License version 3 (LGPLv3) |
 | Source, if asked | https://github.com/JahsonGA/hungry-wilds |
 | Issues, if asked | https://github.com/JahsonGA/hungry-wilds/issues |
-
-The two GitHub links only work for other people once the repository is public.
 
 ## Automatic uploads
 

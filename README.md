@@ -1,6 +1,6 @@
 # Hungry Wilds
 
-Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge, NeoForge and Fabric. Early version, not yet tested in a full game.
+Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge, NeoForge and Fabric.
 
 - **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
 - **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
@@ -83,6 +83,8 @@ You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
 2. To release a beta, raise the number after the `v` in `mod_version` in `gradle.properties`, and add what changed to `CHANGELOG.md`. Once that is on `beta` and every test passes on all three loaders, the beta is released.
 3. When the beta is good, open a pull request from `beta` into `main` and choose **Create a merge commit**. The tests run again, and then the full release is published.
 4. Start the next version on `beta`, such as `1.2.4v1`.
+
+When a new major version such as `2.0.0` is fully released, every older beta is marked **[Archived]** on GitHub, with a link to the new version. Its files stay available. CurseForge has no way to do this automatically, so archive the old betas there by hand.
 
 If a test fails on any loader, nothing is released. `main` only releases files that were already in a beta, so a change made straight on `main` is refused.
 

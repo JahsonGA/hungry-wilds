@@ -5,9 +5,9 @@ What each version changes, for players. The release page shows the section for i
 Without a section, it lists the commit messages instead. The heading is the version without the vW: ## 1.2.3
 -->
 
-## 0.1.0
+## 1.0.0
 
-First version.
+First full version.
 
 - Wild animals get hungry over 20 minutes, and twice as fast in winter with Serene Seasons.
 - Hungry animals eat dropped food, food blocks, and food in open containers.

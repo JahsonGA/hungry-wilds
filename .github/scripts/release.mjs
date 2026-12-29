@@ -5,6 +5,7 @@
 //   node release.mjs preview <channel>   prints the release page without releasing anything
 //   node release.mjs publish <channel>   creates the release from the jars in the folder "jars"
 //   node release.mjs packages <channel>  uploads the same jars to GitHub Packages, after publish
+//   node release.mjs archive             marks the betas from before the newest major version as archived
 //
 // The channel is beta or stable.
 import { execFileSync } from 'node:child_process';
@@ -67,6 +68,31 @@ export function plan(channel, versionText, tags, sameFiles) {
     throw new Error(`The files differ from every beta of ${version.stable}. Release them on the beta branch first`);
   }
   return { release: true, tag };
+}
+
+// ---- Archiving old betas ----
+
+/**
+ * The betas to archive: every one older than the newest full major version, X.0.0. The betas of X.0.0 itself count too,
+ * because the full release replaced them. Later betas, such as X.1.0v1, stay as they are.
+ */
+export function betasToArchive(tags) {
+  const majors = tags.filter(tag => /^v[1-9]\d*\.0\.0$/.test(tag)).sort((a, b) => compareKeys(tagKey(a), tagKey(b)));
+  const major = majors.at(-1) ?? null;
+  if (!major) return { major, betas: [] };
+  const betas = tags
+    .filter(tag => tag.endsWith('-beta') && tagKey(tag) && compareKeys(tagKey(tag), tagKey(major)) < 0)
+    .sort((a, b) => compareKeys(tagKey(a), tagKey(b)));
+  return { major, betas };
+}
+
+const ARCHIVED = '[Archived] ';
+
+/** The new title and notes for an archived beta, or null if it is archived already. The files are left alone. */
+export function archivedPage({ name, body }, major, repoUrl) {
+  if (name.startsWith(ARCHIVED)) return null;
+  const notice = `> **This beta is archived.** Use [${major.slice(1)}](${repoUrl}/releases/tag/${major}) or newer instead.`;
+  return { title: ARCHIVED + name, notes: `${notice}\n\n${body ?? ''}` };
 }
 
 // ---- The release page ----
@@ -193,6 +219,7 @@ function main([command, channel = 'stable']) {
   const version = parseVersion(props.mod_version);
   // The release exists by now, so this must come before the check that refuses to release a version twice
   if (command === 'packages') return publishPackages(props, tagFor(channel, version));
+  if (command === 'archive') return archive(props);
 
   const tags = run('git', 'tag', '--list', 'v*').split('\n').filter(Boolean);
   const tree = ref => run('git', 'rev-parse', `${ref}^{tree}`);
@@ -246,6 +273,25 @@ function publishPackages(props, tag) {
       console.log(`::notice::${name} was already published`);
     }
   });
+}
+
+/** Safe to run again: betas that are already archived are skipped. */
+function archive(props) {
+  const repo = process.env.GITHUB_REPOSITORY ?? props.repo_url.replace('https://github.com/', '');
+  // Read from GitHub instead of git, because a tag can exist without a release page
+  const releases = JSON.parse(run('gh', 'api', '--paginate', '--slurp', `repos/${repo}/releases?per_page=100`)).flat()
+    .filter(release => !release.draft);
+  const { major, betas } = betasToArchive(releases.map(release => release.tag_name));
+  if (!betas.length) return console.log('No betas to archive');
+  for (const tag of betas) {
+    const page = archivedPage(releases.find(release => release.tag_name === tag), major, `https://github.com/${repo}`);
+    if (!page) continue;
+    writeFileSync('archived-notes.md', page.notes);
+    run('gh', 'release', 'edit', tag, '--repo', repo, '--title', page.title, '--notes-file', 'archived-notes.md');
+    console.log(`Archived ${tag}`);
+  }
+  // CurseForge's upload API can only add files
+  console.log(`::notice::Archive the betas from before ${major.slice(1)} on CurseForge by hand: ${betas.join(', ')}`);
 }
 
 function publish(channel, props, version, tag, tags) {

@@ -3,6 +3,6 @@
 # or the README's first paragraph.
 show: true       # false keeps this repo off the site
 world: code      # code -> the Code Deck, foundry -> the Arcane Library
-status: beta     # beta adds a Beta badge; change to active after the first full release
+status: active   # beta adds a Beta badge; change to active after the first full release
 name: "Hungry Wilds" # the panel's title (default: the repo name)
 summary: ""      # the panel's description (default: the About description, then the README)

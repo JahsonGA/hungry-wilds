@@ -1,6 +1,6 @@
 Leave bread in a chest by the woods and something will come for it. **Hungry Wilds** gives wild animals a hunger that grows over time. When it gets bad enough, they go looking for food, and your base is where the food is.
 
-**This is an early beta.** Back up your world before adding it.
+**Back up your world before adding it**, because hungry animals break blocks.
 
 ## What hungry animals do
 
