@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   archivedPage, betasToArchive, buildNotes, changelogSection, deployArgs, fixedIssues, jarName, packageFor, parseVersion, plainText, plan, previousTag, readProperties,
-  releaseTitle, sortIssues,
+  readModVersion, releaseTitle, sortIssues, tagFor, versionInside,
 } from './release.mjs';
 
 const props = { mod_name: 'Example Mod', minecraft_version: '1.20.1', link_curseforge: '', link_modrinth: 'https://modrinth.com/mod/example' };
@@ -15,6 +15,26 @@ test('versions must be X.Y.ZvW', () => {
   for (const bad of ['1.2.3', '1.2v1', '1.2.3v0', '1.2.3v4-beta', '', undefined]) {
     assert.throws(() => parseVersion(bad));
   }
+});
+
+test('a full release never has a v number, anywhere', () => {
+  const mod = { ...props, mod_id: 'example_mod' };
+  const tag = tagFor('stable', parseVersion('1.2.3v4'));
+  assert.equal(tag, 'v1.2.3');
+  assert.equal(versionInside(tag), '1.2.3');
+  assert.equal(releaseTitle(mod, tag), 'ExampleMod-1.20.1-1.2.3');
+  for (const loader of ['forge', 'neoforge', 'fabric']) {
+    assert.equal(jarName(mod, loader, tag), `ExampleMod-${loader}-1.20.1-1.2.3.jar`);
+    assert.equal(packageFor(mod, loader, tag).version, '1.2.3');
+  }
+  assert.equal(versionInside('v1.2.3v4-beta'), '1.2.3-beta.4');
+  for (const bad of ['v1.2.3v4', 'v1.2.3-beta', '1.2.3', 'v1.2']) assert.throws(() => versionInside(bad), bad);
+});
+
+test('the version inside a jar is read for every loader', () => {
+  assert.equal(readModVersion('loaderVersion = "[47,)"\n[[mods]]\nmodId = "a"\nversion = "1.2.3"\n[[dependencies.a]]\nversionRange = "[1,)"\n'), '1.2.3');
+  assert.equal(readModVersion('{"schemaVersion":1,"version":"1.2.3-beta.4"}'), '1.2.3-beta.4');
+  assert.equal(readModVersion('modId = "a"\n'), null);
 });
 
 test('jars and releases are named mod-loader-minecraft-version', () => {

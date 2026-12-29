@@ -27,6 +27,22 @@ export function parseVersion(text) {
 export const tagFor = (channel, version) =>
   channel === 'beta' ? `v${version.full}-beta` : `v${version.stable}`;
 
+/**
+ * The version that must be inside the jars of a release: 1.2.3 for a full release, and 1.2.3-beta.4 for a beta.
+ * Throws for any other tag, so a full release can never carry the beta's v4.
+ */
+export function versionInside(tag) {
+  const match = /^v(\d+\.\d+\.\d+)(?:v([1-9]\d*)-beta)?$/.exec(tag);
+  if (!match) throw new Error(`A release must be tagged v1.2.3, or v1.2.3v4-beta for a beta, not "${tag}"`);
+  return match[2] ? `${match[1]}-beta.${match[2]}` : match[1];
+}
+
+/** The mod's version from the text of its mods.toml or fabric.mod.json, or null. */
+export function readModVersion(text) {
+  if (text.trimStart().startsWith('{')) return JSON.parse(text).version ?? null;
+  return /^\s*version\s*=\s*"([^"]*)"/m.exec(text)?.[1] ?? null;
+}
+
 /** Turns a release tag into numbers that can be compared, or null for any other tag. A full release beats its betas. */
 function tagKey(tag) {
   const match = /^v(\d+)\.(\d+)\.(\d+)(?:v(\d+)-beta)?$/.exec(tag);
@@ -242,11 +258,17 @@ function main([command, channel = 'stable']) {
   }
 }
 
-/** The three jars that were tested, in the order of LOADERS. */
+/** The three jars that were tested, in the order of LOADERS. Stops the release if a name or a version inside is wrong. */
 function findJars(props, tag) {
   const jars = LOADERS.map(([id]) => `jars/${jarName(props, id, tag)}`);
   const missing = jars.filter(jar => !existsSync(jar));
   if (missing.length) throw new Error(`Missing or misnamed: ${missing.join(', ')}`);
+  const expected = versionInside(tag);
+  LOADERS.forEach(([id], i) => {
+    const file = id === 'fabric' ? 'fabric.mod.json' : 'META-INF/mods.toml';
+    const found = readModVersion(run('unzip', '-p', jars[i], file));
+    if (found !== expected) throw new Error(`${jars[i]} says it is version ${found}, but ${tag} needs ${expected}`);
+  });
   return jars;
 }
 

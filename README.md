@@ -86,7 +86,7 @@ You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 When a version is fully released, its betas and those of every lower version are marked **[Archived]** on GitHub, with a link to the new version. After `1.0.0`, for example, `0.1.0v6` and `1.0.0v1` are archived, but `1.0.1v1` isn't. Its files stay available. CurseForge has no way to do this automatically, so archive the old betas there by hand.
 
-If a test fails on any loader, nothing is released. `main` only releases files that were already in a beta, so a change made straight on `main` is refused.
+If a test fails on any loader, nothing is released. A full release never has a `v4` in its version: the release stops if a file name, or the version inside a jar, is anything but `1.2.3`. `main` only releases files that were already in a beta, so a change made straight on `main` is refused.
 
 Each release page has the three jars, the changes, the issues solved and reported since the last release, and links. Add your CurseForge, Modrinth, wiki and Discord pages in `gradle.properties`.
 
