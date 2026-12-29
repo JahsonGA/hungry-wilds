@@ -4,7 +4,9 @@ Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge
 
 - **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
 - **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
+- **Plant eaters** such as moose, deer, elephants and boars also graze ripe crops down to seedlings.
 - **Large animals** also break doors, gates, trapdoors and closed containers. Iron doors stop them.
+- **Hoards** of food, from about two stacks in one place, draw large animals. The more food, the more often one turns up.
 - **Predators** attack farm animals and players, and notice players carrying food from farther away.
 - **Safe:** pets, babies, and animals on a lead or with a name tag don't raid. Pets and named animals aren't hunted.
 
@@ -29,8 +31,10 @@ Which animals and blocks take part is set by datapack tags in `data/hungrywilds/
 | `entity_types/predators` | Attack players and prey |
 | `entity_types/breakers` | Large animals that break things |
 | `entity_types/scavengers` | Small animals that only steal |
+| `entity_types/crop_eaters` | Plant eaters that graze ripe crops |
 | `entity_types/prey` | Animals that get hunted |
 | `blocks/food_blocks` | Blocks that are food |
+| `blocks/crops` | Extra plants to graze, besides crops that grow like wheat |
 | `blocks/open_containers` | Containers any animal can take from |
 | `blocks/barriers`, `blocks/doorway_walls` | What large animals smash to get in |
 | `blocks/keeps_contents` | Containers emptied but not broken |

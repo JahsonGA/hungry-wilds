@@ -3,6 +3,7 @@ package io.github.hungrywilds.gametest;
 import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HungryMob;
+import io.github.hungrywilds.world.Hoards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,11 +25,14 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -56,6 +60,10 @@ public final class ModGameTests {
         add(tests, "bear_goes_around_to_door", 1700, ModGameTests::bearGoesAroundToDoor);
         add(tests, "iron_door_holds", 1700, ModGameTests::ironDoorHolds);
         add(tests, "pack_runs_out_of_food", 900, ModGameTests::packRunsOutOfFood);
+        add(tests, "rabbit_eats_ripe_crops", 1500, ModGameTests::rabbitEatsRipeCrops);
+        add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
+        add(tests, "hoard_brings_a_bear", 2400, ModGameTests::hoardBringsABear);
+        add(tests, "small_store_is_no_hoard", 100, ModGameTests::smallStoreIsNoHoard);
         add(tests, "wolf_hunts_pig", 1500, ModGameTests::wolfHuntsPig);
         add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
         add(tests, "named_bear_does_nothing", 900, ModGameTests::namedBearDoesNothing);
@@ -126,6 +134,72 @@ public final class ModGameTests {
             helper.assertItemEntityNotPresent(Items.BREAD, MIDDLE, 12);
             helper.succeed();
         });
+    }
+
+    /** Ripe plants are grazed down to seedlings. Young ones are left to grow. */
+    private static void rabbitEatsRipeCrops(GameTestHelper helper) {
+        prepare(helper);
+        BlockPos wheat = MIDDLE;
+        BlockPos berries = MIDDLE.east(3);
+        BlockPos young = MIDDLE.west(2);
+        plant(helper, wheat, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        plant(helper, berries, Blocks.GRASS_BLOCK,
+                Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3));
+        plant(helper, young, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 3));
+        Mob rabbit = hungry(helper, EntityType.RABBIT, new BlockPos(7, 2, 12));
+        helper.succeedWhen(() -> {
+            helper.assertBlockState(wheat, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) < 3,
+                    () -> "The wheat wasn't grazed down to a seedling");
+            helper.assertBlockState(berries, state -> state.is(Blocks.SWEET_BERRY_BUSH)
+                    && state.getValue(SweetBerryBushBlock.AGE) < 3, () -> "The berries weren't eaten");
+            helper.assertBlockState(young, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) >= 3,
+                    () -> "The young wheat was eaten too");
+            assertAte(helper, rabbit);
+        });
+    }
+
+    private static void bearIgnoresCrops(GameTestHelper helper) {
+        prepare(helper);
+        plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(8, 2, 12));
+        helper.runAfterDelay(600, () -> {
+            helper.assertBlockState(MIDDLE, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) == 7,
+                    () -> "The bear ate the wheat");
+            helper.succeed();
+        });
+    }
+
+    // ---- Hoards ----
+
+    /** The bear appears farther away than animals normally smell food, and still has to find its way to the chest. */
+    private static void hoardBringsABear(GameTestHelper helper) {
+        prepare(helper);
+        chest(helper, MIDDLE, 64);
+        chest(helper, MIDDLE.east(3), 64);
+        steps(helper);
+        ServerLevel level = helper.getLevel();
+        List<Hoards.Hoard> hoards = Hoards.find(level, helper.absolutePos(MIDDLE));
+        helper.assertTrue(hoards.size() == 1 && hoards.get(0).food() == 128, "Found " + hoards);
+        BlockPos hoard = hoards.get(0).pos();
+        Mob bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.random);
+        helper.assertTrue(bear != null, "No bear came");
+        double distance = Math.sqrt(bear.distanceToSqr(Vec3.atCenterOf(hoard)));
+        helper.assertTrue(distance > 24, "The bear appeared only " + distance + " blocks away");
+        helper.assertTrue(Hoards.draw(level, hoard) == 1, "The bear isn't counted as near the hoard");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!helper.getBlockState(MIDDLE).is(Blocks.CHEST)
+                    || !helper.getBlockState(MIDDLE.east(3)).is(Blocks.CHEST), "Both chests are still there, bear at "
+                    + helper.relativePos(bear.blockPosition()) + ", hunger " + HungryMob.hunger(bear));
+            assertAte(helper, bear);
+        });
+    }
+
+    private static void smallStoreIsNoHoard(GameTestHelper helper) {
+        prepare(helper);
+        chest(helper, MIDDLE, 64);
+        List<Hoards.Hoard> hoards = Hoards.find(helper.getLevel(), helper.absolutePos(MIDDLE));
+        helper.assertTrue(hoards.isEmpty(), "One stack of bread counted as a hoard: " + hoards);
+        helper.succeed();
     }
 
     // ---- Hunting ----
@@ -210,6 +284,26 @@ public final class ModGameTests {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
             }
         }
+    }
+
+    /** The test floor is a few blocks above the ground around it. This makes a way up on every side. */
+    private static void steps(GameTestHelper helper) {
+        for (int down = 1; down <= 4; down++) {
+            for (int x = -down; x < 24 + down; x++) {
+                for (int z = -down; z < 24 + down; z++) {
+                    BlockPos pos = new BlockPos(x, 1 - down, z);
+                    boolean edge = x == -down || z == -down || x == 23 + down || z == 23 + down;
+                    if (edge && helper.getBlockState(pos).isAir()) {
+                        helper.setBlock(pos, Blocks.STONE);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void plant(GameTestHelper helper, BlockPos pos, Block soil, BlockState crop) {
+        helper.setBlock(pos.below(), soil);
+        helper.setBlock(pos, crop);
     }
 
     private static void chest(GameTestHelper helper, BlockPos pos, int bread) {

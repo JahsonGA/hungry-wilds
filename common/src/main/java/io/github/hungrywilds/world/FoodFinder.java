@@ -17,7 +17,7 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import java.util.Map;
 import java.util.function.Predicate;
 
-/** Looks for the nearest food an animal can go after: dropped items, food blocks, and containers. */
+/** Looks for the nearest food an animal can go after: dropped items, food blocks, crops, and containers. */
 public final class FoodFinder {
 
     /** How far up and down an animal can smell. Enough for a cellar or an upper floor. */
@@ -26,25 +26,28 @@ public final class FoodFinder {
     private final ServerLevel level;
     private final Mob mob;
     private final boolean breaker;
+    private final boolean cropEater;
     private final Predicate<BlockPos> skip;
 
     private FoodTarget best;
     private double bestDistance;
 
-    private FoodFinder(ServerLevel level, Mob mob, boolean breaker, double range, Predicate<BlockPos> skip) {
+    private FoodFinder(ServerLevel level, Mob mob, boolean breaker, boolean cropEater, double range,
+                       Predicate<BlockPos> skip) {
         this.level = level;
         this.mob = mob;
         this.breaker = breaker;
+        this.cropEater = cropEater;
         this.skip = skip;
         this.bestDistance = range * range;
     }
 
     /** Returns null if there is nothing in range. */
-    public static FoodTarget find(ServerLevel level, Mob mob, boolean breaker, double range,
+    public static FoodTarget find(ServerLevel level, Mob mob, boolean breaker, boolean cropEater, double range,
                                   Predicate<BlockPos> skip) {
-        FoodFinder finder = new FoodFinder(level, mob, breaker, range, skip);
+        FoodFinder finder = new FoodFinder(level, mob, breaker, cropEater, range, skip);
         finder.searchItems(range);
-        // Food blocks and containers are off limits when mobGriefing is off
+        // Food blocks, crops and containers are off limits when mobGriefing is off
         if (Platform.INSTANCE.mayGrief(mob)) {
             finder.searchChunks(Mth.ceil(range));
         }
@@ -98,7 +101,7 @@ public final class FoodFinder {
              sectionY <= SectionPos.blockToSectionCoord(maxY); sectionY++) {
             LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sectionY));
             // Most sections hold no food at all, and asking the section that is far quicker than checking each block
-            if (section.hasOnlyAir() || !section.maybeHas(state -> state.is(HungryTags.FOOD_BLOCKS))) {
+            if (section.hasOnlyAir() || !section.maybeHas(this::isEdibleBlock)) {
                 continue;
             }
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -106,7 +109,7 @@ public final class FoodFinder {
                 for (int x = 0; x < 16; x++) {
                     for (int z = 0; z < 16; z++) {
                         BlockState state = section.getBlockState(x, y & 15, z);
-                        if (Foods.isFoodBlock(state) && !state.is(HungryTags.PROTECTED)) {
+                        if (isEdibleBlock(state) && !state.is(HungryTags.PROTECTED)) {
                             pos.set(chunk.getPos().getMinBlockX() + x, y, chunk.getPos().getMinBlockZ() + z);
                             offer(pos, null);
                         }
@@ -114,6 +117,10 @@ public final class FoodFinder {
                 }
             }
         }
+    }
+
+    private boolean isEdibleBlock(BlockState state) {
+        return Foods.isFoodBlock(state) || cropEater && Foods.isRipeCrop(state);
     }
 
     private boolean isCloser(BlockPos pos) {

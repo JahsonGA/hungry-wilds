@@ -39,7 +39,7 @@ import java.util.Set;
  * Sends a hungry animal to the nearest food and makes it eat.
  *
  * Every animal eats dropped food and food blocks, and takes food from open containers.
- * Breakers also smash closed containers, and any door in the way.
+ * Breakers also smash closed containers, and any door in the way. Crop eaters also graze ripe crops.
  */
 public class FoodRaidGoal extends Goal {
 
@@ -56,6 +56,7 @@ public class FoodRaidGoal extends Goal {
 
     private final PathfinderMob mob;
     private final boolean breaker;
+    private final boolean cropEater;
 
     private FoodTarget target;
     /** The door being smashed on the way, or null. */
@@ -75,9 +76,10 @@ public class FoodRaidGoal extends Goal {
     private Vec3 lastPosition = Vec3.ZERO;
     private long nextSearch;
 
-    public FoodRaidGoal(PathfinderMob mob, boolean breaker) {
+    public FoodRaidGoal(PathfinderMob mob, boolean breaker, boolean cropEater) {
         this.mob = mob;
         this.breaker = breaker;
+        this.cropEater = cropEater;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -97,8 +99,11 @@ public class FoodRaidGoal extends Goal {
     }
 
     private FoodTarget search() {
-        double range = HungryMob.range(mob, HungryWilds.config().smellRange);
-        return FoodFinder.find(level(), mob, breaker, range, skipUntil::containsKey);
+        return FoodFinder.find(level(), mob, breaker, eatsCrops(), HungryMob.smellRange(mob), skipUntil::containsKey);
+    }
+
+    private boolean eatsCrops() {
+        return cropEater && HungryWilds.config().eatCrops;
     }
 
     @Override
@@ -118,7 +123,7 @@ public class FoodRaidGoal extends Goal {
         barriersSmashed = 0;
         triedBarriers.clear();
         // Doors are looked for around the food, so paths can be longer than the smell range
-        RangeBoost.apply(mob, HungryMob.range(mob, HungryWilds.config().smellRange) + 16.0);
+        RangeBoost.apply(mob, HungryMob.smellRange(mob) + 16.0);
         goTo(target);
     }
 
@@ -212,7 +217,8 @@ public class FoodRaidGoal extends Goal {
         }
         BlockState state = level().getBlockState(target.pos());
         BlockEntity blockEntity = level().getBlockEntity(target.pos());
-        return Foods.isFoodBlock(state) || blockEntity != null && Foods.hasFood(blockEntity);
+        return Foods.isFoodBlock(state) || eatsCrops() && Foods.isRipeCrop(state)
+                || blockEntity != null && Foods.hasFood(blockEntity);
     }
 
     // ---- Getting there ----
@@ -226,7 +232,7 @@ public class FoodRaidGoal extends Goal {
                 // The game gives no path at all while an animal is in the air, for example after a jump or a hit.
                 // That says nothing about the way ahead, so try again shortly. The check below ends it if it lasts
                 ticksUntilRepath = 5;
-            } else if (!path.canReach() && !lastTry) {
+            } else if (!path.canReach() && !lastTry && !isFirstLeg(path, destination)) {
                 findAnotherWay();
                 return;
             } else {
@@ -251,6 +257,18 @@ public class FoodRaidGoal extends Goal {
                 findAnotherWay();
             }
         }
+    }
+
+    /**
+     * Whether an unfinished path is just the first part of a long walk. The game only searches so much ground at a
+     * time, so far from the food a path can end early with nothing in the way. Following it and looking again from
+     * there is right as long as it brings the animal a good bit closer.
+     */
+    private boolean isFirstLeg(Path path, BlockPos destination) {
+        double distance = Math.sqrt(mob.blockPosition().distSqr(destination));
+        return distance > 16.0 && Math.sqrt(path.getTarget().distSqr(destination)) < 4.0
+                && path.getEndNode() != null
+                && Math.sqrt(path.getEndNode().asBlockPos().distSqr(destination)) < distance - 6.0;
     }
 
     /** A path to a spot right next to the destination, or as close as the animal can get. */
@@ -376,11 +394,12 @@ public class FoodRaidGoal extends Goal {
 
     private void workOnBlock(BlockPos pos) {
         BlockState state = level().getBlockState(pos);
-        if (Foods.isFoodBlock(state)) {
+        boolean crop = eatsCrops() && Foods.isRipeCrop(state);
+        if (crop || Foods.isFoodBlock(state)) {
             if (++workTicks >= BITE_TICKS) {
                 workTicks = 0;
                 if (Platform.INSTANCE.mayDestroy(mob, pos, state)) {
-                    HungryMob.feed(mob, Foods.eatBlock(level(), pos, state));
+                    HungryMob.feed(mob, crop ? Foods.eatCrop(level(), pos, state) : Foods.eatBlock(level(), pos, state));
                     munch();
                 } else {
                     abandon(SKIP_TICKS);
