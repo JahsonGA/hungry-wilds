@@ -1,6 +1,6 @@
 name: Guard PRs into main
 
-# Only beta may be merged into main, and only with a version that was released as a beta and not yet in full.
+# Only beta may be merged into main, and only with a full version (X.Y.Z) that is not released yet. A beta version (X.Y.ZvW) fails.
 on:
   pull_request:
     branches: [main]

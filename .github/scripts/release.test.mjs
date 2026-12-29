@@ -3,18 +3,37 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   archivedPage, betasToArchive, buildNotes, changelogSection, deployArgs, fixedIssues, jarName, packageFor, parseVersion, plainText, plan, previousTag, readProperties,
-  releaseTitle, sortIssues,
+  readModVersion, releaseTitle, sortIssues, tagFor, versionInside,
 } from './release.mjs';
 
 const props = { mod_name: 'Example Mod', minecraft_version: '1.20.1', link_curseforge: '', link_modrinth: 'https://modrinth.com/mod/example' };
-const never = () => false;
-const always = () => true;
 
-test('versions must be X.Y.ZvW', () => {
+test('versions must be X.Y.Z, or X.Y.ZvW for a beta', () => {
   assert.deepEqual(parseVersion('1.2.3v4'), { full: '1.2.3v4', stable: '1.2.3', build: 4 });
-  for (const bad of ['1.2.3', '1.2v1', '1.2.3v0', '1.2.3v4-beta', '', undefined]) {
-    assert.throws(() => parseVersion(bad));
+  assert.deepEqual(parseVersion('1.2.3'), { full: '1.2.3', stable: '1.2.3', build: null });
+  for (const bad of ['1.2v1', '1.2.3v0', '1.2.3v', '1.2.3v4-beta', 'v1.2.3', '', undefined]) {
+    assert.throws(() => parseVersion(bad), String(bad));
   }
+});
+
+test('a full release never has a v number, anywhere', () => {
+  const mod = { ...props, mod_id: 'example_mod' };
+  const tag = tagFor('stable', parseVersion('1.2.3'));
+  assert.equal(tag, 'v1.2.3');
+  assert.equal(versionInside(tag), '1.2.3');
+  assert.equal(releaseTitle(mod, tag), 'ExampleMod-1.20.1-1.2.3');
+  for (const loader of ['forge', 'neoforge', 'fabric']) {
+    assert.equal(jarName(mod, loader, tag), `ExampleMod-${loader}-1.20.1-1.2.3.jar`);
+    assert.equal(packageFor(mod, loader, tag).version, '1.2.3');
+  }
+  assert.equal(versionInside('v1.2.3v4-beta'), '1.2.3-beta.4');
+  for (const bad of ['v1.2.3v4', 'v1.2.3-beta', '1.2.3', 'v1.2']) assert.throws(() => versionInside(bad), bad);
+});
+
+test('the version inside a jar is read for every loader', () => {
+  assert.equal(readModVersion('loaderVersion = "[47,)"\n[[mods]]\nmodId = "a"\nversion = "1.2.3"\n[[dependencies.a]]\nversionRange = "[1,)"\n'), '1.2.3');
+  assert.equal(readModVersion('{"schemaVersion":1,"version":"1.2.3-beta.4"}'), '1.2.3-beta.4');
+  assert.equal(readModVersion('modId = "a"\n'), null);
 });
 
 test('jars and releases are named mod-loader-minecraft-version', () => {
@@ -34,36 +53,33 @@ test('packages have a name for each loader and hold the tested jar', () => {
 });
 
 test('a beta is released once, and not after its full release', () => {
-  assert.deepEqual(plan('beta', '1.0.0v2', ['v1.0.0v1-beta'], never), { release: true, tag: 'v1.0.0v2-beta' });
-  assert.equal(plan('beta', '1.0.0v2', ['v1.0.0v2-beta', 'v1.0.0'], never).release, false);
-  assert.throws(() => plan('beta', '1.0.0v3', ['v1.0.0v2-beta', 'v1.0.0'], never), /already a full release/);
+  assert.deepEqual(plan('beta', '1.0.0v2', ['v1.0.0v1-beta']), { release: true, tag: 'v1.0.0v2-beta' });
+  assert.equal(plan('beta', '1.0.0v2', ['v1.0.0v2-beta', 'v1.0.0']).release, false);
+  assert.throws(() => plan('beta', '1.0.0v3', ['v1.0.0v2-beta', 'v1.0.0']), /already a full release/);
 });
 
-test('a full release needs a beta with exactly the same files', () => {
-  assert.equal(plan('stable', '1.0.0v1', [], always).release, false);
-  assert.equal(plan('stable', '1.0.0v1', ['v1.0.0v1-beta', 'v1.0.0'], always).release, false);
-  assert.throws(() => plan('stable', '1.0.0v1', ['v1.0.0v1-beta'], never), /files differ/);
-  assert.deepEqual(plan('stable', '1.0.0v1', ['v1.0.0v1-beta'], always), { release: true, tag: 'v1.0.0' });
-  // The betas of 1.0.01 or 1.0.0 mustn't count for each other
-  assert.equal(plan('stable', '1.0.1v1', ['v1.0.10v1-beta', 'v1.0.0v1-beta'], always).release, false);
+test('a beta version can never be released from main', () => {
+  for (const version of ['1.0.0v1', '1.0.0v12', '2.3.4v1']) {
+    for (const tags of [[], ['v1.0.0v1-beta'], ['v1.0.0']]) {
+      assert.throws(() => plan('stable', version, tags), /beta version, and main only takes full versions/, version);
+    }
+    assert.throws(() => tagFor('stable', parseVersion(version)), /main only takes full versions/);
+  }
 });
 
-test('a new major version archives every older beta, and nothing else', () => {
-  const tags = ['v0.1.0v1-beta', 'v0.10.2v3-beta', 'v0.9.0', 'v1.0.0v1-beta', 'other-beta'];
-  assert.deepEqual(betasToArchive(tags), { major: null, betas: [] });
-  const old = ['v0.1.0v1-beta', 'v0.10.2v3-beta', 'v1.0.0v1-beta'];
-  assert.deepEqual(betasToArchive([...tags, 'v1.0.0', 'v1.1.0v1-beta', 'v1.1.0']), { major: 'v1.0.0', betas: old });
-  // A beta of the next major version changes nothing until its full release
-  assert.deepEqual(betasToArchive([...tags, 'v1.0.0', 'v2.0.0v1-beta']).betas, old);
-  assert.deepEqual(betasToArchive(['v1.1.0v1-beta', 'v1.0.0', 'v2.0.0', 'v10.0.0', 'v9.0.0v1-beta']),
-    { major: 'v10.0.0', betas: ['v1.1.0v1-beta', 'v9.0.0v1-beta'] });
+test('a full version is released from main, once', () => {
+  assert.deepEqual(plan('stable', '1.0.0', ['v1.0.0v1-beta']), { release: true, tag: 'v1.0.0' });
+  assert.deepEqual(plan('stable', '1.0.1', ['v1.0.0']), { release: true, tag: 'v1.0.1' });
+  assert.equal(plan('stable', '1.0.0', ['v1.0.0']).release, false);
 });
 
-test('an archived beta points to the full release and keeps its notes', () => {
-  const page = archivedPage({ name: 'Mod-1.20.1-0.1.0v1-beta', body: '## Download' }, 'v1.0.0', 'https://github.com/a/b');
-  assert.equal(page.title, '[Archived] Mod-1.20.1-0.1.0v1-beta');
-  assert.ok(page.notes.includes('[1.0.0](https://github.com/a/b/releases/tag/v1.0.0)') && page.notes.endsWith('\n\n## Download'));
-  assert.equal(archivedPage({ name: page.title, body: page.notes }, 'v1.0.0', 'https://github.com/a/b'), null);
+test('a full version on beta releases nothing until it reaches main', () => {
+  assert.equal(plan('beta', '1.0.0', ['v1.0.0v1-beta']).release, false);
+  assert.throws(() => tagFor('beta', parseVersion('1.0.0')), /A beta needs/);
+});
+
+test('a new project releases nothing before a version is chosen', () => {
+  for (const channel of ['beta', 'stable']) assert.equal(plan(channel, '0.0.0', []).release, false);
 });
 
 test('the previous release is picked by version, not by text', () => {

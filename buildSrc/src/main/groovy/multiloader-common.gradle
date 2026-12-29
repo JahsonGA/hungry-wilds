@@ -5,10 +5,11 @@ plugins {
 
 // ---- Version and file name ----
 
-def parts = mod_version =~ /^(\d+\.\d+\.\d+)v([1-9]\d*)$/
+def parts = mod_version =~ /^(\d+\.\d+\.\d+)(?:v([1-9]\d*))?$/
 if (!parts.matches()) {
-    throw new GradleException("mod_version in gradle.properties must look like 1.2.3v4, not '$mod_version'")
+    throw new GradleException("mod_version in gradle.properties must look like 1.2.3, or 1.2.3v4 for a beta, not '$mod_version'")
 }
+// build is null for a full version
 def (stable, build) = [parts.group(1), parts.group(2)]
 
 // The release workflow passes -Pchannel=beta or -Pchannel=stable. Anything built by hand is marked dev
@@ -16,13 +17,20 @@ def channel = findProperty('channel') ?: 'dev'
 if (!(channel in ['dev', 'beta', 'stable'])) {
     throw new GradleException("channel must be dev, beta or stable, not '$channel'")
 }
+if (channel == 'stable' && build) {
+    throw new GradleException("$mod_version is a beta version, and main only takes full versions such as $stable")
+}
+// The beta branch holds the full version just before it is merged into main. That build is only tested, never released
+if (channel == 'beta' && !build) {
+    channel = 'dev'
+}
 
 group = mod_group
 // The version in the file name, such as 1.2.3 or 1.2.3v4-beta
 version = channel == 'stable' ? stable : "$mod_version-$channel"
 // The version the mod loaders see. They compare versions, and Fabric only understands this form.
 // Written this way, 1.2.3-beta.4 counts as older than 1.2.3, so players are offered the full release
-ext.metadata_version = channel == 'stable' ? stable : "$stable-beta.$build" + (channel == 'dev' ? '+dev' : '')
+ext.metadata_version = channel == 'stable' ? stable : (build ? "$stable-beta.$build" : stable) + (channel == 'dev' ? '+dev' : '')
 
 base {
     // Gives HungryWilds-forge-1.20.1-1.2.3.jar once Gradle adds the version

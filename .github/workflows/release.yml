@@ -1,13 +1,13 @@
 name: Release
 
 # Push to beta -> tests on all three loaders -> pre-release vX.Y.ZvW-beta
-# Push to main -> tests on all three loaders -> full release vX.Y.Z
+# Push to main -> tests on all three loaders -> full release vX.Y.Z. A beta version (X.Y.ZvW) is refused there
 # After either release, the same jars are uploaded to GitHub Packages for mod developers, and to CurseForge.
 #
-# After a full release, the betas from before the newest major version (X.0.0) are marked as archived on GitHub.
+# After a full release, the betas of that version and lower are marked as archived on GitHub.
 #
 # The version comes from mod_version in gradle.properties. Nothing is released if a test fails on any loader,
-# or if that version is already out. A full release also needs a beta with exactly the same files.
+# or if that version is already out.
 on:
   push:
     branches: [beta, main]

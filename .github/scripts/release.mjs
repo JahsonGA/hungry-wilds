@@ -5,7 +5,7 @@
 //   node release.mjs preview <channel>   prints the release page without releasing anything
 //   node release.mjs publish <channel>   creates the release from the jars in the folder "jars"
 //   node release.mjs packages <channel>  uploads the same jars to GitHub Packages, after publish
-//   node release.mjs archive             marks the betas from before the newest major version as archived
+//   node release.mjs archive             marks the betas up to the newest full release as archived
 //
 // The channel is beta or stable.
 import { execFileSync } from 'node:child_process';
@@ -18,14 +18,43 @@ export const LOADERS = [['forge', 'Forge'], ['neoforge', 'NeoForge'], ['fabric',
 
 // ---- Versions and tags ----
 
+/** Reads mod_version: 1.2.3v4 is beta build 4 of 1.2.3, and 1.2.3 is the full version, where build is null. */
 export function parseVersion(text) {
-  const match = /^(\d+\.\d+\.\d+)v([1-9]\d*)$/.exec(text ?? '');
-  if (!match) throw new Error(`mod_version must look like 1.2.3v4, not "${text}"`);
-  return { full: text, stable: match[1], build: Number(match[2]) };
+  const match = /^(\d+\.\d+\.\d+)(?:v([1-9]\d*))?$/.exec(text ?? '');
+  if (!match) throw new Error(`mod_version must look like 1.2.3, or 1.2.3v4 for a beta, not "${text}"`);
+  return { full: text, stable: match[1], build: match[2] ? Number(match[2]) : null };
 }
 
-export const tagFor = (channel, version) =>
-  channel === 'beta' ? `v${version.full}-beta` : `v${version.stable}`;
+/** Nothing has been released yet. The template starts here, so a new repo doesn't release anything by accident. */
+const NOT_STARTED = '0.0.0';
+
+export function tagFor(channel, version) {
+  if (channel === 'beta') {
+    if (!version.build) throw new Error(`A beta needs a version such as ${version.stable}v1, not ${version.full}`);
+    return `v${version.full}-beta`;
+  }
+  // The one rule that keeps betas out of main. The pull request check, the release and the packages all pass through here
+  if (version.build) {
+    throw new Error(`${version.full} is a beta version, and main only takes full versions. Set mod_version to ${version.stable} on beta first`);
+  }
+  return `v${version.stable}`;
+}
+
+/**
+ * The version that must be inside the jars of a release: 1.2.3 for a full release, and 1.2.3-beta.4 for a beta.
+ * Throws for any other tag, so a full release can never carry the beta's v4.
+ */
+export function versionInside(tag) {
+  const match = /^v(\d+\.\d+\.\d+)(?:v([1-9]\d*)-beta)?$/.exec(tag);
+  if (!match) throw new Error(`A release must be tagged v1.2.3, or v1.2.3v4-beta for a beta, not "${tag}"`);
+  return match[2] ? `${match[1]}-beta.${match[2]}` : match[1];
+}
+
+/** The mod's version from the text of its mods.toml or fabric.mod.json, or null. */
+export function readModVersion(text) {
+  if (text.trimStart().startsWith('{')) return JSON.parse(text).version ?? null;
+  return /^\s*version\s*=\s*"([^"]*)"/m.exec(text)?.[1] ?? null;
+}
 
 /** Turns a release tag into numbers that can be compared, or null for any other tag. A full release beats its betas. */
 function tagKey(tag) {
@@ -48,24 +77,18 @@ export function previousTag(tags, tag, channel) {
     .at(-1) ?? null;
 }
 
-/**
- * Whether to release. Throws when something needs fixing, and returns a reason when there is just nothing to do.
- * sameFiles(tag) says whether that tag holds exactly the files being released.
- */
-export function plan(channel, versionText, tags, sameFiles) {
+/** Whether to release. Throws when something needs fixing, and returns a reason when there is just nothing to do. */
+export function plan(channel, versionText, tags) {
   const version = parseVersion(versionText);
+  if (version.stable === NOT_STARTED) return { release: false, tag: null, reason: `${NOT_STARTED} means no version has been chosen yet` };
+  // Beta gets the full version just before it is merged into main, and main is what releases it
+  if (channel === 'beta' && !version.build) {
+    return { release: false, tag: null, reason: `${version.full} is a full version. Merge beta into main to release it` };
+  }
   const tag = tagFor(channel, version);
   if (tags.includes(tag)) return { release: false, tag, reason: `${tag} is already released` };
-  if (channel === 'beta') {
-    if (tags.includes(`v${version.stable}`)) {
-      throw new Error(`${version.stable} is already a full release. Raise mod_version, for example to the next X.Y.Zv1`);
-    }
-    return { release: true, tag };
-  }
-  const betas = tags.filter(t => t.startsWith(`${tag}v`) && t.endsWith('-beta'));
-  if (betas.length === 0) return { release: false, tag, reason: `${version.stable} has no beta release yet` };
-  if (!betas.some(sameFiles)) {
-    throw new Error(`The files differ from every beta of ${version.stable}. Release them on the beta branch first`);
+  if (channel === 'beta' && tags.includes(`v${version.stable}`)) {
+    throw new Error(`${version.stable} is already a full release. Raise mod_version, for example to the next X.Y.Zv1`);
   }
   return { release: true, tag };
 }
@@ -73,25 +96,23 @@ export function plan(channel, versionText, tags, sameFiles) {
 // ---- Archiving old betas ----
 
 /**
- * The betas to archive: every one older than the newest full major version, X.0.0. The betas of X.0.0 itself count too,
- * because the full release replaced them. Later betas, such as X.1.0v1, stay as they are.
+ * The betas to archive: those of the newest full release and of every version below it. After 1.0.0, that is 0.1.0v6
+ * and 1.0.0v1, while 1.0.1v1 stays as it is until 1.0.1 or something newer is fully released.
  */
 export function betasToArchive(tags) {
-  const majors = tags.filter(tag => /^v[1-9]\d*\.0\.0$/.test(tag)).sort((a, b) => compareKeys(tagKey(a), tagKey(b)));
-  const major = majors.at(-1) ?? null;
-  if (!major) return { major, betas: [] };
-  const betas = tags
-    .filter(tag => tag.endsWith('-beta') && tagKey(tag) && compareKeys(tagKey(tag), tagKey(major)) < 0)
-    .sort((a, b) => compareKeys(tagKey(a), tagKey(b)));
-  return { major, betas };
+  const sorted = tags.filter(tagKey).sort((a, b) => compareKeys(tagKey(a), tagKey(b)));
+  const stable = sorted.filter(tag => !tag.endsWith('-beta')).at(-1) ?? null;
+  // A full release sorts after its own betas, so everything before it is that version or lower
+  const betas = stable ? sorted.slice(0, sorted.indexOf(stable)).filter(tag => tag.endsWith('-beta')) : [];
+  return { stable, betas };
 }
 
 const ARCHIVED = '[Archived] ';
 
 /** The new title and notes for an archived beta, or null if it is archived already. The files are left alone. */
-export function archivedPage({ name, body }, major, repoUrl) {
+export function archivedPage({ name, body }, stable, repoUrl) {
   if (name.startsWith(ARCHIVED)) return null;
-  const notice = `> **This beta is archived.** Use [${major.slice(1)}](${repoUrl}/releases/tag/${major}) or newer instead.`;
+  const notice = `> **This beta is archived.** Use [${stable.slice(1)}](${repoUrl}/releases/tag/${stable}) or newer instead.`;
   return { title: ARCHIVED + name, notes: `${notice}\n\n${body ?? ''}` };
 }
 
@@ -222,8 +243,7 @@ function main([command, channel = 'stable']) {
   if (command === 'archive') return archive(props);
 
   const tags = run('git', 'tag', '--list', 'v*').split('\n').filter(Boolean);
-  const tree = ref => run('git', 'rev-parse', `${ref}^{tree}`);
-  const result = plan(channel, props.mod_version, tags, tag => tree(tag) === tree('HEAD'));
+  const result = plan(channel, props.mod_version, tags);
 
   if (command === 'check') {
     // A pull request that would release nothing is almost always a forgotten version change
@@ -232,9 +252,10 @@ function main([command, channel = 'stable']) {
   } else if (command === 'plan') {
     console.log(result.release ? `Releasing ${result.tag}` : `::notice::Nothing to release: ${result.reason}`);
     if (process.env.GITHUB_OUTPUT) {
-      appendFileSync(process.env.GITHUB_OUTPUT, `release=${result.release}\ntag=${result.tag}\n`);
+      appendFileSync(process.env.GITHUB_OUTPUT, `release=${result.release}\ntag=${result.tag ?? ''}\n`);
     }
   } else if (command === 'preview') {
+    if (!result.tag) throw new Error(result.reason);
     console.log(writeNotes(channel, props, version, result.tag, tags));
   } else if (command === 'publish') {
     if (!result.release) throw new Error(result.reason);
@@ -244,11 +265,17 @@ function main([command, channel = 'stable']) {
   }
 }
 
-/** The three jars that were tested, in the order of LOADERS. */
+/** The three jars that were tested, in the order of LOADERS. Stops the release if a name or a version inside is wrong. */
 function findJars(props, tag) {
   const jars = LOADERS.map(([id]) => `jars/${jarName(props, id, tag)}`);
   const missing = jars.filter(jar => !existsSync(jar));
   if (missing.length) throw new Error(`Missing or misnamed: ${missing.join(', ')}`);
+  const expected = versionInside(tag);
+  LOADERS.forEach(([id], i) => {
+    const file = id === 'fabric' ? 'fabric.mod.json' : 'META-INF/mods.toml';
+    const found = readModVersion(run('unzip', '-p', jars[i], file));
+    if (found !== expected) throw new Error(`${jars[i]} says it is version ${found}, but ${tag} needs ${expected}`);
+  });
   return jars;
 }
 
@@ -281,17 +308,17 @@ function archive(props) {
   // Read from GitHub instead of git, because a tag can exist without a release page
   const releases = JSON.parse(run('gh', 'api', '--paginate', '--slurp', `repos/${repo}/releases?per_page=100`)).flat()
     .filter(release => !release.draft);
-  const { major, betas } = betasToArchive(releases.map(release => release.tag_name));
+  const { stable, betas } = betasToArchive(releases.map(release => release.tag_name));
   if (!betas.length) return console.log('No betas to archive');
   for (const tag of betas) {
-    const page = archivedPage(releases.find(release => release.tag_name === tag), major, `https://github.com/${repo}`);
+    const page = archivedPage(releases.find(release => release.tag_name === tag), stable, `https://github.com/${repo}`);
     if (!page) continue;
     writeFileSync('archived-notes.md', page.notes);
     run('gh', 'release', 'edit', tag, '--repo', repo, '--title', page.title, '--notes-file', 'archived-notes.md');
     console.log(`Archived ${tag}`);
   }
   // CurseForge's upload API can only add files
-  console.log(`::notice::Archive the betas from before ${major.slice(1)} on CurseForge by hand: ${betas.join(', ')}`);
+  console.log(`::notice::Archive these betas on CurseForge by hand, if they aren't already: ${betas.join(', ')}`);
 }
 
 function publish(channel, props, version, tag, tags) {
