@@ -95,6 +95,8 @@ The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wi
 
 Each release is also uploaded to CurseForge, with its changes as the changelog. [Set it up once](curseforge/README.md#automatic-uploads); until then, that step is skipped.
 
+The **Downloads** workflow saves the total CurseForge downloads every hour, in [`downloads.csv` on the `metrics` branch](https://github.com/JahsonGA/hungry-wilds/blob/metrics/downloads.csv).
+
 To see a release page before publishing it, run `node .github/scripts/release.mjs preview beta`. It needs Node.js and the [GitHub CLI](https://cli.github.com).
 
 ## License
