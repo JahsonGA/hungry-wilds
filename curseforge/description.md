@@ -50,16 +50,6 @@ The mod doesn't add any new animals. Datapacks can add animals from other mods, 
 
 To stop all damage to blocks, use `/gamerule mobGriefing false`.
 
-## Try it
-
-Animals take a while to get hungry. To see it right away, use a copy of your world with cheats on, and make every farm animal within 40 blocks a starving adult:
-
-```
-/execute as @e[type=#hungrywilds:farm_animals,distance=..40] run data merge entity @s {HungryWildsHunger:100f,Age:0}
-```
-
-Swap `farm_animals` for `crop_eaters`, `breakers` or `predators` to do the same with wild plant eaters, large animals that break in, or hunters.
-
 ## Known limits
 
 - Farmer's Delight skillets and stoves aren't raided.
