@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  buildNotes, changelogSection, deployArgs, fixedIssues, jarName, packageFor, parseVersion, plainText, plan, previousTag, readProperties,
+  archivedPage, betasToArchive, buildNotes, changelogSection, deployArgs, fixedIssues, jarName, packageFor, parseVersion, plainText, plan, previousTag, readProperties,
   releaseTitle, sortIssues,
 } from './release.mjs';
 
@@ -46,6 +46,24 @@ test('a full release needs a beta with exactly the same files', () => {
   assert.deepEqual(plan('stable', '1.0.0v1', ['v1.0.0v1-beta'], always), { release: true, tag: 'v1.0.0' });
   // The betas of 1.0.01 or 1.0.0 mustn't count for each other
   assert.equal(plan('stable', '1.0.1v1', ['v1.0.10v1-beta', 'v1.0.0v1-beta'], always).release, false);
+});
+
+test('a new major version archives every older beta, and nothing else', () => {
+  const tags = ['v0.1.0v1-beta', 'v0.10.2v3-beta', 'v0.9.0', 'v1.0.0v1-beta', 'other-beta'];
+  assert.deepEqual(betasToArchive(tags), { major: null, betas: [] });
+  const old = ['v0.1.0v1-beta', 'v0.10.2v3-beta', 'v1.0.0v1-beta'];
+  assert.deepEqual(betasToArchive([...tags, 'v1.0.0', 'v1.1.0v1-beta', 'v1.1.0']), { major: 'v1.0.0', betas: old });
+  // A beta of the next major version changes nothing until its full release
+  assert.deepEqual(betasToArchive([...tags, 'v1.0.0', 'v2.0.0v1-beta']).betas, old);
+  assert.deepEqual(betasToArchive(['v1.1.0v1-beta', 'v1.0.0', 'v2.0.0', 'v10.0.0', 'v9.0.0v1-beta']),
+    { major: 'v10.0.0', betas: ['v1.1.0v1-beta', 'v9.0.0v1-beta'] });
+});
+
+test('an archived beta points to the full release and keeps its notes', () => {
+  const page = archivedPage({ name: 'Mod-1.20.1-0.1.0v1-beta', body: '## Download' }, 'v1.0.0', 'https://github.com/a/b');
+  assert.equal(page.title, '[Archived] Mod-1.20.1-0.1.0v1-beta');
+  assert.ok(page.notes.includes('[1.0.0](https://github.com/a/b/releases/tag/v1.0.0)') && page.notes.endsWith('\n\n## Download'));
+  assert.equal(archivedPage({ name: page.title, body: page.notes }, 'v1.0.0', 'https://github.com/a/b'), null);
 });
 
 test('the previous release is picked by version, not by text', () => {

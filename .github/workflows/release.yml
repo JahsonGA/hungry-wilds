@@ -4,6 +4,8 @@ name: Release
 # Push to main -> tests on all three loaders -> full release vX.Y.Z
 # After either release, the same jars are uploaded to GitHub Packages for mod developers, and to CurseForge.
 #
+# After a full release, the betas from before the newest major version (X.0.0) are marked as archived on GitHub.
+#
 # The version comes from mod_version in gradle.properties. Nothing is released if a test fails on any loader,
 # or if that version is already out. A full release also needs a beta with exactly the same files.
 on:
@@ -67,6 +69,21 @@ jobs:
       tag: ${{ needs.release.outputs.tag }}
     secrets:
       CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+
+  # Only changes the title and notes of old betas. Their files and tags stay, so old links keep working
+  archive:
+    name: Archive old betas
+    needs: release
+    if: github.ref_name == 'main' && needs.release.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Mark them as archived
+        run: node .github/scripts/release.mjs archive
 
   # Separate from the release, so a failed upload can be run again with "Re-run failed jobs"
   packages:
