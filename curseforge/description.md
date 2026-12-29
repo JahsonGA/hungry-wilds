@@ -1,7 +1,5 @@
 Leave bread in a chest by the woods and something will come for it. **Hungry Wilds** gives wild animals a hunger that grows over time. When it gets bad enough, they go looking for food, and your base is where the food is.
 
-**Back up your world before adding it**, because hungry animals break blocks.
-
 ## What hungry animals do
 
 - **Get hungry:** a fed animal is starving after 20 minutes. They start looking for food at the halfway point.
