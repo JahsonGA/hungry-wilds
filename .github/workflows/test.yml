@@ -2,6 +2,7 @@ name: Test
 
 # Builds the mod and runs every test on Forge, NeoForge and Fabric.
 # Runs on pull requests, and the Release workflow calls it before releasing anything.
+# Nothing private runs here, so pull requests from forks get these checks too.
 on:
   pull_request:
   workflow_dispatch:
@@ -16,13 +17,6 @@ permissions:
   contents: read
 
 jobs:
-  release-script:
-    name: Release script
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: node --test .github/scripts/*.test.mjs
-
   loader:
     name: ${{ matrix.loader }}
     runs-on: ubuntu-latest

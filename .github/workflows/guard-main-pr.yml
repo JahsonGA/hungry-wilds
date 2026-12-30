@@ -1,27 +1,61 @@
 name: Guard PRs into main
 
-# Only beta may be merged into main, and only with a full version (X.Y.Z) that is not released yet. A beta version (X.Y.ZvW) fails.
+# Only beta may be merged into main, and only with a full version (X.Y.Z) that isn't released yet.
+# A beta version (X.Y.ZvW) fails. In the same way, main-1.21.1 only takes beta-1.21.1.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'main-*']
     types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 jobs:
-  guard:
-    uses: JahsonGA/development-tool-templates/.github/workflows/guard-main-pr.yml@v1
-    with:
-      check-version: false # That check reads module.json. The job below does the same for gradle.properties
+  source-branch:
+    name: Source branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only beta may merge into main
+        env:
+          HEAD: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          # main -> beta, and main-1.21.1 -> beta-1.21.1
+          wanted="beta${BASE#main}"
+          if [ "$HEAD" != "$wanted" ]; then
+            echo "::error::Only PRs from '$wanted' may be merged into $BASE (this one is from '$HEAD')."
+            exit 1
+          fi
 
   version:
     name: Version to release
+    needs: source-branch
     runs-on: ubuntu-latest
+    # The key is in an environment: beta and the default branch get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta') && 'dev-tools' || 'dev-tools-review' }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           fetch-tags: true
-      - run: node .github/scripts/release.mjs check
+      # The scripts live in my private dev-tools repo. A read-only key from my GitHub App fetches them for this run.
+      - name: Check the dev tools key
+        if: vars.DEV_TOOLS_APP_ID == ''
+        run: echo "::error::Set the DEV_TOOLS_APP_ID variable and DEV_TOOLS_KEY secret (new-project.mjs does it)." && exit 1
+      - name: Get the dev tools
+        id: tools
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.DEV_TOOLS_APP_ID }}
+          private-key: ${{ secrets.DEV_TOOLS_KEY }}
+          owner: JahsonGA
+          repositories: dev-tools
+          permission-contents: read
+      - uses: actions/checkout@v7
+        with:
+          repository: JahsonGA/dev-tools
+          ref: v1
+          token: ${{ steps.tools.outputs.token }}
+          path: .dev-tools
+      - run: node .dev-tools/scripts/minecraft/release.mjs check
