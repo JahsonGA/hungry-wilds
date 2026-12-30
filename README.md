@@ -18,7 +18,7 @@ Only the server, or the player hosting the world, needs the mod.
 
 ## Install
 
-Download the file for your mod loader from the [releases page](https://github.com/JahsonGA/hungry-wilds/releases) and put it in the `mods` folder. On Fabric, you also need [Fabric API](https://modrinth.com/mod/fabric-api).
+Get it on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/hungry-wilds), or download the file for your mod loader from the [latest release](https://github.com/JahsonGA/hungry-wilds/releases/latest) and put it in the `mods` folder. On Fabric, you also need [Fabric API](https://modrinth.com/mod/fabric-api).
 
 Found a problem? [Report it here](https://github.com/JahsonGA/hungry-wilds/issues/new/choose).
 
