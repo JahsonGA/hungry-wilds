@@ -222,6 +222,7 @@ public final class ModGameTests {
 
     private static void cowGivesUpOnFencedCrops(GameTestHelper helper) {
         prepare(helper);
+        wall(helper); // The floor is raised. A cow that wanders off it may not find a way back up to the melon
         for (int x = 5; x <= 13; x++) {
             for (int z = 5; z <= 13; z++) {
                 BlockPos pos = new BlockPos(x, 2, z);
@@ -266,15 +267,22 @@ public final class ModGameTests {
         helper.assertTrue(hoards.size() == 1 && hoards.get(0).food() == 128, "Found " + hoards);
         BlockPos hoard = hoards.get(0).pos();
         Mob bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.random);
-        helper.assertTrue(bear != null, "No bear came");
+        // The areas of other tests are close by. In a pen or on a roof there, the bear would have no way out
+        int ground = helper.absolutePos(BlockPos.ZERO).getY();
+        for (int i = 0; i < 50 && bear != null && bear.getBlockY() != ground; i++) {
+            bear.discard();
+            bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.random);
+        }
+        helper.assertTrue(bear != null && bear.getBlockY() == ground, "No bear came");
+        Mob visitor = bear;
         double distance = Math.sqrt(bear.distanceToSqr(Vec3.atCenterOf(hoard)));
         helper.assertTrue(distance > 24, "The bear appeared only " + distance + " blocks away");
         helper.assertTrue(Hoards.draw(level, hoard) == 1, "The bear isn't counted as near the hoard");
         helper.succeedWhen(() -> {
             helper.assertTrue(!helper.getBlockState(MIDDLE).is(Blocks.CHEST)
                     || !helper.getBlockState(MIDDLE.east(3)).is(Blocks.CHEST), "Both chests are still there, bear at "
-                    + helper.relativePos(bear.blockPosition()) + ", hunger " + HungryMob.hunger(bear));
-            assertAte(helper, bear);
+                    + helper.relativePos(visitor.blockPosition()) + ", hunger " + HungryMob.hunger(visitor));
+            assertAte(helper, visitor);
         });
     }
 
