@@ -32,7 +32,7 @@ public class ForgePlatform implements Platform {
 
     @Override
     public boolean isModLoaded(String modId) {
-        return ModList.isLoaded(modId);
+        return ModList.get().isLoaded(modId);
     }
 
     @Override
