@@ -1,0 +1,43 @@
+name: Downloads
+
+# Every hour, adds the total CurseForge downloads to downloads.csv in the metrics branch, for a chart of downloads over time.
+# That branch holds only this file, so the hourly commits stay out of the mod's history and start no other workflow.
+# GitHub runs schedules only from the default branch, and may start them late or skip one when it is busy.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Two runs at once would both add to the same file
+concurrency:
+  group: downloads
+  cancel-in-progress: false
+
+jobs:
+  downloads:
+    name: Save the total
+    # Copies of this repository have no project ID, so they skip this
+    if: vars.CURSEFORGE_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: metrics
+          path: metrics
+      - name: Read the total
+        env:
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+        run: node .github/scripts/downloads.mjs metrics/downloads.csv
+      - name: Save it
+        working-directory: metrics
+        run: |
+          if git diff --quiet; then echo "Nothing new to save."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "Downloads: $(tail -n 1 downloads.csv | cut -d, -f2)"
+          git push
