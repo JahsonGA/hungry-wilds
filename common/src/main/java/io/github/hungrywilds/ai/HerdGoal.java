@@ -40,6 +40,8 @@ public class HerdGoal extends Goal {
     /** The animal being followed, or null while leading the herd somewhere. */
     private Mob leader;
     private Vec3 journey;
+    /** Where the last journey began, or null. The next one goes on from there instead of straight back. */
+    private Vec3 cameFrom;
     private long nextCheck;
     private long nextJourney;
     private int walkChecks;
@@ -90,6 +92,11 @@ public class HerdGoal extends Goal {
         if (place == null || place.closerThan(mob.position(), SHORTEST_TRIP)) {
             return false;
         }
+        // Someplace with only one way out, such as a small valley, would keep the herd there. So after a minute, going back is fine
+        if (cameFrom != null && now < nextJourney + 20 * 60 && place.closerThan(cameFrom, SHORTEST_TRIP)) {
+            return false;
+        }
+        cameFrom = mob.position();
         nextJourney = later;
         journey = place;
         return true;
