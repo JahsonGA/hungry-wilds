@@ -7,6 +7,10 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
+First version for Minecraft 1.21.1. It needs Java 21, which the launcher installs by itself.
+
+Naturalist's own moose, kangaroos, raccoons and skunks now take part too. Alex's Mobs and Faunify have no 1.21.1 version yet.
+
 Hungry animals should put less load on the server, mostly around bases with a lot of chests or crops.
 
 - Looking for food, checking chests and finding hoards all take less work, and hoard checks are spread out over time.
