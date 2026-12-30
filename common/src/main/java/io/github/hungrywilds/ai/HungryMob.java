@@ -57,13 +57,14 @@ public interface HungryMob {
     }
 
     static boolean takesPart(EntityType<?> type) {
-        return type.is(HungryTags.PREDATORS) || type.is(HungryTags.BREAKERS) || type.is(HungryTags.SCAVENGERS)
-                || type.is(HungryTags.CROP_EATERS) || type.is(HungryTags.FARM_ANIMALS);
+        return HungryTags.is(type, HungryTags.PREDATORS) || HungryTags.is(type, HungryTags.BREAKERS)
+                || HungryTags.is(type, HungryTags.SCAVENGERS) || HungryTags.is(type, HungryTags.CROP_EATERS)
+                || HungryTags.is(type, HungryTags.FARM_ANIMALS);
     }
 
     /** Whether the settings let this kind of animal look for food. */
     static boolean mayEat(Mob mob) {
-        return HungryWilds.config().farmAnimalsEat || !mob.getType().is(HungryTags.FARM_ANIMALS);
+        return HungryWilds.config().farmAnimalsEat || !mob.is(HungryTags.FARM_ANIMALS);
     }
 
     /** Whether the animal should start looking for food. */

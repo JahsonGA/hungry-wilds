@@ -8,14 +8,14 @@ import io.github.hungrywilds.ai.HungryMob;
 import io.github.hungrywilds.ai.HuntGoal;
 import io.github.hungrywilds.ai.SimpleAttackGoal;
 import io.github.hungrywilds.world.Seasons;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -55,7 +55,7 @@ public abstract class MobMixin implements HungryMob {
 
     @Override
     public void hungrywilds$setHunger(float hunger) {
-        this.hungrywilds$hunger = Mth.clamp(hunger, 0.0F, 100.0F);
+        this.hungrywilds$hunger = Math.clamp(hunger, 0.0F, 100.0F);
     }
 
     @Override
@@ -70,10 +70,10 @@ public abstract class MobMixin implements HungryMob {
 
     @Inject(method = "<init>", at = @At("TAIL"))
     private void hungrywilds$addGoals(EntityType<? extends Mob> type, Level level, CallbackInfo ci) {
-        if (level == null || level.isClientSide || !((Object) this instanceof PathfinderMob mob)) {
+        if (level == null || level.isClientSide() || !((Object) this instanceof PathfinderMob mob)) {
             return;
         }
-        if (type.is(HungryTags.HERDS)) {
+        if (HungryTags.is(type, HungryTags.HERDS)) {
             this.goalSelector.addGoal(4, new HerdGoal(mob)); // After food, before strolling around
         }
         if (!HungryMob.takesPart(type)) {
@@ -83,9 +83,9 @@ public abstract class MobMixin implements HungryMob {
         // Start at a random point so that a whole pack doesn't get hungry at the same moment
         this.hungrywilds$hunger = mob.getRandom().nextFloat() * 50.0F;
 
-        this.goalSelector.addGoal(3, new FoodRaidGoal(mob, type.is(HungryTags.BREAKERS),
-                type.is(HungryTags.CROP_EATERS) || type.is(HungryTags.FARM_ANIMALS)));
-        if (type.is(HungryTags.PREDATORS)) {
+        this.goalSelector.addGoal(3, new FoodRaidGoal(mob, HungryTags.is(type, HungryTags.BREAKERS),
+                HungryTags.is(type, HungryTags.CROP_EATERS) || HungryTags.is(type, HungryTags.FARM_ANIMALS)));
+        if (HungryTags.is(type, HungryTags.PREDATORS)) {
             // Priority 5 leaves the animal's own reasons to fight, such as being hit, in charge
             this.targetSelector.addGoal(5, new HuntGoal(mob));
             // Real predators have an attack already. Only animals with no attack at all need this one
@@ -105,16 +105,17 @@ public abstract class MobMixin implements HungryMob {
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    private void hungrywilds$save(CompoundTag tag, CallbackInfo ci) {
+    private void hungrywilds$save(ValueOutput output, CallbackInfo ci) {
         if (this.hungrywilds$active) {
-            tag.putFloat(HUNGRYWILDS$TAG, this.hungrywilds$hunger);
+            output.putFloat(HUNGRYWILDS$TAG, this.hungrywilds$hunger);
         }
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    private void hungrywilds$load(CompoundTag tag, CallbackInfo ci) {
-        if (this.hungrywilds$active && tag.contains(HUNGRYWILDS$TAG)) {
-            hungrywilds$setHunger(tag.getFloat(HUNGRYWILDS$TAG));
+    private void hungrywilds$load(ValueInput input, CallbackInfo ci) {
+        if (this.hungrywilds$active) {
+            // An animal from before the mod was added has nothing saved, and keeps the hunger it started with
+            hungrywilds$setHunger(input.getFloatOr(HUNGRYWILDS$TAG, this.hungrywilds$hunger));
         }
     }
 }

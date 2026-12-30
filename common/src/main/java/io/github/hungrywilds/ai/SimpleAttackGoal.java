@@ -17,8 +17,9 @@ public class SimpleAttackGoal extends MeleeAttackGoal {
     protected void checkAndPerformAttack(LivingEntity target) {
         if (canPerformAttack(target)) {
             resetAttackCooldown();
-            mob.swing(InteractionHand.MAIN_HAND);
-            target.hurt(mob.damageSources().mobAttack(mob), (float) HungryWilds.config().fallbackDamage);
+            mob.swingForAttack(InteractionHand.MAIN_HAND);
+            target.hurtServer(getServerLevel(mob), mob.damageSources().mobAttack(mob),
+                    (float) HungryWilds.config().fallbackDamage);
         }
     }
 }

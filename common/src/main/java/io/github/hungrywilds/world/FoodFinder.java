@@ -95,8 +95,8 @@ public final class FoodFinder {
     }
 
     private void searchFoodBlocks(LevelChunk chunk, BlockPos center) {
-        int minY = Math.max(level.getMinBuildHeight(), center.getY() - VERTICAL_RANGE);
-        int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + VERTICAL_RANGE);
+        int minY = Math.max(level.getMinY(), center.getY() - VERTICAL_RANGE);
+        int maxY = Math.min(level.getMaxY(), center.getY() + VERTICAL_RANGE);
         for (int sectionY = SectionPos.blockToSectionCoord(minY);
              sectionY <= SectionPos.blockToSectionCoord(maxY); sectionY++) {
             LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sectionY));
@@ -104,7 +104,7 @@ public final class FoodFinder {
             if (section.hasOnlyAir() || !section.maybeHas(this::isEdibleBlock)) {
                 continue;
             }
-            long sectionPos = SectionPos.asLong(chunk.getPos().x, sectionY, chunk.getPos().z);
+            long sectionPos = SectionPos.asLong(chunk.getPos().x(), sectionY, chunk.getPos().z());
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             for (short spot : HungryLevel.memory(level).foodSpots.in(section, sectionPos, level.getGameTime())) {
                 int y = (sectionY << 4) + FoodSpots.y(spot);

@@ -1,7 +1,8 @@
 package io.github.hungrywilds;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -50,6 +51,11 @@ public final class HungryTags {
     private HungryTags() {
     }
 
+    /** Whether a kind of animal has a tag. The game only answers that for an animal itself, not for its type. */
+    public static boolean is(EntityType<?> type, TagKey<EntityType<?>> tag) {
+        return BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type).is(tag);
+    }
+
     private static TagKey<EntityType<?>> entity(String path) {
         return TagKey.create(Registries.ENTITY_TYPE, id(path));
     }
@@ -58,7 +64,7 @@ public final class HungryTags {
         return TagKey.create(Registries.BLOCK, id(path));
     }
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(HungryWilds.MOD_ID, path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(HungryWilds.MOD_ID, path);
     }
 }

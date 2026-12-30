@@ -20,6 +20,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -194,7 +195,7 @@ public class FoodRaidGoal extends Goal {
         if (next != null) {
             // Doors are looked for around the food, so paths can be longer than the way to it
             double distance = Math.sqrt(mob.blockPosition().distSqr(next.pos()));
-            RangeBoost.apply(mob, Mth.clamp(distance + PATH_DETOUR, MIN_PATH_RANGE, MAX_PATH_RANGE));
+            RangeBoost.apply(mob, Math.clamp(distance + PATH_DETOUR, MIN_PATH_RANGE, MAX_PATH_RANGE));
         }
         resetProgress();
     }
@@ -426,7 +427,7 @@ public class FoodRaidGoal extends Goal {
     private boolean crack(BlockPos pos) {
         int needed = Math.max(1, (int) (HungryWilds.config().breakSeconds * 20.0));
         if (workTicks % 15 == 0) {
-            mob.swing(InteractionHand.MAIN_HAND);
+            mob.swingForAttack(InteractionHand.MAIN_HAND);
             level().playSound(null, pos, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.8F, 0.8F);
         }
         workTicks++;
@@ -468,7 +469,7 @@ public class FoodRaidGoal extends Goal {
         HungryMob.feed(mob, Foods.value(food));
         munch();
         Vec3 mouth = mob.getEyePosition();
-        level().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, food),
+        level().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(food)),
                 mouth.x, mouth.y, mouth.z, 6, 0.2, 0.1, 0.2, 0.05);
     }
 

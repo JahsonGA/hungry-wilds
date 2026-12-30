@@ -41,7 +41,7 @@ public class HerdGoal extends Goal {
 
     public HerdGoal(PathfinderMob mob) {
         this.mob = mob;
-        this.travels = !mob.getType().is(HungryTags.FARM_ANIMALS);
+        this.travels = !mob.is(HungryTags.FARM_ANIMALS);
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
