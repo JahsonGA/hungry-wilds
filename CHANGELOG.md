@@ -21,6 +21,7 @@ Hungry animals should put less load on the server, mostly around bases with a lo
 - Predators give up on prey they can't reach after half a minute, and look for other food.
 - A large animal that stops to rest on its way to food in the open no longer goes and breaks a nearby door.
 - Food in a Farmer's Delight cooking pot no longer counts twice toward a hoard.
+- On Fabric, animals also find food in Farmer's Delight cooking pots and on cutting boards, and in other mods' containers that only use Fabric's own item storage.
 - Environmental's yaks eat crops, wheat and hay.
 - Loot in decorated pots is no longer decided before a player gets to it.
 
