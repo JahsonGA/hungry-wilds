@@ -10,6 +10,7 @@ legacyForge {
         minecraftVersion = parchment_minecraft
         mappingsVersion = parchment_version
     }
+    addModdingDependenciesTo(sourceSets.test) // So that unit tests can use Minecraft classes too
 }
 
 dependencies {
