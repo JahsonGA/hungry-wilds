@@ -57,7 +57,7 @@ final class HoardScan {
     static void addAround(LongSet positions, ChunkPos center, int radius) {
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) {
-                positions.add(ChunkPos.pack(center.x() + x, center.z() + z));
+                positions.add(ChunkPos.asLong(center.x + x, center.z + z));
             }
         }
     }

@@ -1,6 +1,6 @@
 # Hungry Wilds
 
-Wild animals get hungry and come looking for food. For Minecraft 26.4.1 on Forge, NeoForge and Fabric.
+Wild animals get hungry and come looking for food. For Minecraft 1.21.8 on Forge, NeoForge and Fabric.
 
 - **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
 - **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
@@ -74,26 +74,26 @@ You need Java 21 or newer. Gradle downloads Java 25 by itself, which this Minecr
 
 ## Releases
 
-This branch is for Minecraft 26.4.1. The `beta` and `main` branches are for 1.20.1, and release separately.
+This branch is for Minecraft 1.21.8. The `beta` and `main` branches are for 1.20.1, and release separately.
 
 | Branch | `mod_version` | Release | File |
 | --- | --- | --- | --- |
-| `beta-26.4.1` | `1.2.3v4` | Pre-release `v1.2.3v4-26.4.1-beta` | `HungryWilds-forge-26.4.1-1.2.3v4-beta.jar` |
-| `main-26.4.1` | `1.2.3` | Full release `v1.2.3-26.4.1` | `HungryWilds-forge-26.4.1-1.2.3.jar` |
+| `beta-1.21.8` | `1.2.3v4` | Pre-release `v1.2.3v4-1.21.8-beta` | `HungryWilds-forge-1.21.8-1.2.3v4-beta.jar` |
+| `main-1.21.8` | `1.2.3` | Full release `v1.2.3-1.21.8` | `HungryWilds-forge-1.21.8-1.2.3.jar` |
 
-1. Work on a branch and open a pull request into `beta-26.4.1`. Write `Fixes #12` in a commit message when it solves an issue.
-2. To release a beta, raise the number after the `v` in `mod_version` in `gradle.properties`, and add what changed to `CHANGELOG.md`. Once that is on `beta-26.4.1` and every test passes on all three loaders, the beta is released.
-3. When the beta is good, change `mod_version` on `beta-26.4.1` to the full version, such as `1.2.3`. That releases nothing yet.
-4. Open a pull request from `beta-26.4.1` into `main-26.4.1` and choose **Create a merge commit**. The tests run again, and then the full release is published.
-5. Start the next version on `beta-26.4.1`, such as `1.2.4v1`.
+1. Work on a branch and open a pull request into `beta-1.21.8`. Write `Fixes #12` in a commit message when it solves an issue.
+2. To release a beta, raise the number after the `v` in `mod_version` in `gradle.properties`, and add what changed to `CHANGELOG.md`. Once that is on `beta-1.21.8` and every test passes on all three loaders, the beta is released.
+3. When the beta is good, change `mod_version` on `beta-1.21.8` to the full version, such as `1.2.3`. That releases nothing yet.
+4. Open a pull request from `beta-1.21.8` into `main-1.21.8` and choose **Create a merge commit**. The tests run again, and then the full release is published.
+5. Start the next version on `beta-1.21.8`, such as `1.2.4v1`.
 
 When a version is fully released, its betas and those of every lower version are marked **[Archived]** on GitHub, with a link to the new version. After `1.0.0`, for example, `0.1.0v6` and `1.0.0v1` are archived, but `1.0.1v1` isn't. The files stay available. CurseForge has no way to do this automatically, so archive the old betas there by hand.
 
-If a test fails on any loader, nothing is released. `main-26.4.1` never takes a beta version: with `1.2.3v4`, the **Version to release** check fails on the pull request, and so does the build on `main-26.4.1`. A release also stops if a file name, or the version inside a jar, is anything but `1.2.3`.
+If a test fails on any loader, nothing is released. `main-1.21.8` never takes a beta version: with `1.2.3v4`, the **Version to release** check fails on the pull request, and so does the build on `main-1.21.8`. A release also stops if a file name, or the version inside a jar, is anything but `1.2.3`.
 
 Each release page has the three jars, the changes, the issues solved and reported since the last release, and links. Add your CurseForge, Modrinth, wiki and Discord pages in `gradle.properties`.
 
-The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-26.4.1`, and a build script uses `hungrywilds:forge-26.4.1:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the **Packages** job fails, choose **Re-run failed jobs** on that run.
+The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-1.21.8`, and a build script uses `hungrywilds:forge-1.21.8:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the **Packages** job fails, choose **Re-run failed jobs** on that run.
 
 Each release is also uploaded to CurseForge, with its changes as the changelog. [Set it up once](curseforge/README.md#automatic-uploads); until then, that step is skipped.
 
