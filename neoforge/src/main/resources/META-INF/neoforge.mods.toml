@@ -1,5 +1,6 @@
 modLoader = "javafml"
-loaderVersion = "[4,)"
+# NeoForge for 1.20.6 has version 3 of this. Version 4 only came with Minecraft 1.21
+loaderVersion = "[3,)"
 license = "${mod_license}"
 issueTrackerURL = "${repo_url}/issues"
 
