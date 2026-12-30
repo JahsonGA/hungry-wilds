@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.Weighted;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -229,14 +228,14 @@ public final class Hoards {
     /** Picks a large animal that lives in this biome anyway, or null if there is none. No elephants in the snow. */
     private static EntityType<?> pickAnimal(ServerLevel level, BlockPos pos, RandomSource random) {
         // Includes what other mods add to the biome
-        MobSpawnSettings spawns = level.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos);
+        MobSpawnSettings spawns = level.getBiome(pos).value().getMobSettings();
         List<Weighted<MobSpawnSettings.SpawnerData>> choices = new ArrayList<>();
         int total = 0;
         for (MobCategory category : MobCategory.values()) {
             if (category == MobCategory.MONSTER) {
                 continue;
             }
-            for (Weighted<MobSpawnSettings.SpawnerData> choice : spawns.getMobsToSpawn(category).unwrap()) {
+            for (Weighted<MobSpawnSettings.SpawnerData> choice : spawns.getMobs(category).unwrap()) {
                 if (HungryTags.is(choice.value().type(), HungryTags.BREAKERS)) {
                     choices.add(choice);
                     total += choice.weight();
