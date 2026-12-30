@@ -1,7 +1,7 @@
 package io.github.hungrywilds.neoforge;
 
 import io.github.hungrywilds.HungryWilds;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.fml.common.Mod;
 
 @Mod(HungryWilds.MOD_ID)
 public class HungryWildsNeoForge {
