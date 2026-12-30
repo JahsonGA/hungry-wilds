@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:bear_goes_around_to_door",
+  "environment": "hungrywilds:bear_goes_around_to_door",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1700
+}

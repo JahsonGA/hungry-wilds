@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:cow_gives_up_on_fenced_crops",
+  "environment": "hungrywilds:cow_gives_up_on_fenced_crops",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1500
+}

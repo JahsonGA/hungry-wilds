@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:tame_wolf_does_nothing",
+  "environment": "hungrywilds:tame_wolf_does_nothing",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 900
+}

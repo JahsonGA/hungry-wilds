@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:chicken_eats_crop_and_melon",
+  "environment": "hungrywilds:chicken_eats_crop_and_melon",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1500
+}

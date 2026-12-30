@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:herds_come_to_hoards_as_a_group",
+  "environment": "hungrywilds:herds_come_to_hoards_as_a_group",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 300
+}

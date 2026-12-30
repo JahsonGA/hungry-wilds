@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:cow_follows_wheat_first",
+  "environment": "hungrywilds:cow_follows_wheat_first",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 900
+}

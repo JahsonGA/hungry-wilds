@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:hoard_brings_a_bear",
+  "environment": "hungrywilds:hoard_brings_a_bear",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 2400
+}
