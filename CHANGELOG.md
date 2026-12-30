@@ -7,9 +7,9 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 26.4.1. It needs Java 25, which the launcher installs by itself.
+First version for Minecraft 1.21.10. It needs Java 21, which the launcher installs by itself.
 
-Few animal mods support 26.4.1 yet, so for now it is mostly the vanilla animals that take part.
+Few animal mods support 1.21.10, so it is mostly the vanilla animals that take part.
 
 Hungry animals should put less load on the server, mostly around bases with a lot of chests or crops.
 
@@ -21,6 +21,7 @@ Hungry animals should put less load on the server, mostly around bases with a lo
 - Predators give up on prey they can't reach after half a minute, and look for other food.
 - A large animal that stops to rest on its way to food in the open no longer goes and breaks a nearby door.
 - Food in a Farmer's Delight cooking pot no longer counts twice toward a hoard.
+- On Fabric, animals also find food in Farmer's Delight cooking pots and on cutting boards, and in other mods' containers that only use Fabric's own item storage.
 - Environmental's yaks eat crops, wheat and hay.
 - Loot in decorated pots is no longer decided before a player gets to it.
 

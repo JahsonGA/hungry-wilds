@@ -58,6 +58,16 @@ repositories {
         }
         filter { includeGroupAndSubgroups('org.spongepowered') }
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'ParchmentMC'
+                // NeoForge's own copy of the same files. The certificate of maven.parchmentmc.org has stopped working before
+                url = 'https://maven.neoforged.net/releases'
+            }
+        }
+        filter { includeGroup('org.parchmentmc.data') }
+    }
 }
 
 // ---- Jar contents ----

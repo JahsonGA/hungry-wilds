@@ -15,7 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,7 +26,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -77,8 +76,8 @@ public final class ModGameTests {
      * test_instance, which says how many ticks it may take, and test_environment. Tests with the same environment run at
      * the same time, so one of its own keeps each test away from the mobs and blocks of the others.
      */
-    public static Map<Identifier, Consumer<GameTestHelper>> all() {
-        Map<Identifier, Consumer<GameTestHelper>> tests = new LinkedHashMap<>();
+    public static Map<ResourceLocation, Consumer<GameTestHelper>> all() {
+        Map<ResourceLocation, Consumer<GameTestHelper>> tests = new LinkedHashMap<>();
         add(tests, "bear_breaks_chest", ModGameTests::bearBreaksChest);
         add(tests, "bear_smashes_door_on_west", helper -> bearSmashesDoor(helper, true));
         add(tests, "bear_smashes_door_on_east", helper -> bearSmashesDoor(helper, false));
@@ -88,8 +87,8 @@ public final class ModGameTests {
         add(tests, "iron_door_holds", ModGameTests::ironDoorHolds);
         add(tests, "pack_runs_out_of_food", ModGameTests::packRunsOutOfFood);
         add(tests, "rabbit_eats_ripe_crops", ModGameTests::rabbitEatsRipeCrops);
-        for (EntityType<? extends Mob> type : List.of(EntityTypes.COW, EntityTypes.PIG, EntityTypes.SHEEP,
-                EntityTypes.GOAT, EntityTypes.CHICKEN)) {
+        for (EntityType<? extends Mob> type : List.of(EntityType.COW, EntityType.PIG, EntityType.SHEEP,
+                EntityType.GOAT, EntityType.CHICKEN)) {
             String name = BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath();
             add(tests, name + "_eats_crop_and_melon", helper -> farmAnimalEats(helper, type));
         }
@@ -101,8 +100,8 @@ public final class ModGameTests {
         add(tests, "small_store_is_no_hoard", ModGameTests::smallStoreIsNoHoard);
         add(tests, "unopened_loot_chest_is_left_alone", ModGameTests::unopenedLootChestIsLeftAlone);
         add(tests, "unopened_loot_pot_is_left_alone", ModGameTests::unopenedLootPotIsLeftAlone);
-        add(tests, "cows_come_together", helper -> comeTogether(helper, EntityTypes.COW));
-        add(tests, "wolves_come_together", helper -> comeTogether(helper, EntityTypes.WOLF));
+        add(tests, "cows_come_together", helper -> comeTogether(helper, EntityType.COW));
+        add(tests, "wolves_come_together", helper -> comeTogether(helper, EntityType.WOLF));
         add(tests, "stuck_cow_stops_following", ModGameTests::stuckCowStopsFollowing);
         add(tests, "wolf_pack_travels", helper -> withLandAround(helper, ModGameTests::wolfPackTravels));
         add(tests, "herds_come_to_hoards_as_a_group",
@@ -120,7 +119,7 @@ public final class ModGameTests {
     private static void bearBreaksChest(GameTestHelper helper) {
         prepare(helper);
         chest(helper, MIDDLE, 1);
-        Mob bear = hungry(helper, EntityTypes.POLAR_BEAR, new BlockPos(4, 2, 4));
+        Mob bear = hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 4));
         helper.succeedWhen(() -> {
             helper.assertBlockNotPresent(Blocks.CHEST, MIDDLE);
             assertAte(helper, bear);
@@ -131,7 +130,7 @@ public final class ModGameTests {
         prepare(helper);
         chest(helper, MIDDLE, 4);
         BlockPos door = house(helper, Blocks.OAK_PLANKS, Blocks.OAK_DOOR, west);
-        hungry(helper, EntityTypes.POLAR_BEAR, new BlockPos(west ? 3 : 20, 2, 12));
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(west ? 3 : 20, 2, 12));
         helper.succeedWhen(() -> {
             helper.assertBlockNotPresent(Blocks.OAK_DOOR, door);
             helper.assertBlockNotPresent(Blocks.CHEST, MIDDLE);
@@ -144,7 +143,7 @@ public final class ModGameTests {
         BlockPos chest = new BlockPos(14, 2, 12);
         chest(helper, chest, 4);
         BlockPos door = house(helper, Blocks.OAK_PLANKS, Blocks.OAK_DOOR, true);
-        Mob bear = hungry(helper, EntityTypes.POLAR_BEAR, new BlockPos(20, 2, 12));
+        Mob bear = hungry(helper, EntityType.POLAR_BEAR, new BlockPos(20, 2, 12));
         helper.succeedWhen(() -> {
             helper.assertBlockNotPresent(Blocks.OAK_DOOR, door);
             helper.assertBlockNotPresent(Blocks.CHEST, chest);
@@ -159,7 +158,7 @@ public final class ModGameTests {
         BlockPos door = house(helper, Blocks.STONE, Blocks.OAK_DOOR, true);
         BlockPos melon = new BlockPos(6, 2, 8);
         helper.setBlock(melon, Blocks.MELON);
-        Mob bear = hungry(helper, EntityTypes.POLAR_BEAR, new BlockPos(3, 2, 21));
+        Mob bear = hungry(helper, EntityType.POLAR_BEAR, new BlockPos(3, 2, 21));
         AttributeInstance speed = bear.getAttribute(Attributes.MOVEMENT_SPEED);
         double normal = speed.getBaseValue();
         helper.runAfterDelay(20, () -> speed.setBaseValue(0));
@@ -177,13 +176,13 @@ public final class ModGameTests {
         for (int y = 2; y < 6; y++) {
             helper.setBlock(new BlockPos(12, y, 12), Blocks.STONE);
         }
-        Mob pig = calm(helper, EntityTypes.PIG, new BlockPos(12, 6, 12));
+        Mob pig = calm(helper, EntityType.PIG, new BlockPos(12, 6, 12));
         pig.setNoAi(true); // So that it stays up there
         BlockPos chest = new BlockPos(4, 2, 20);
         chest(helper, chest, 16);
-        hungry(helper, EntityTypes.POLAR_BEAR, new BlockPos(4, 2, 12));
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 12));
         helper.succeedWhen(() -> {
-            helper.assertTrue(pig.isAlive(), "The bear got to the pig");
+            check(helper, pig.isAlive(), "The bear got to the pig");
             helper.assertBlockNotPresent(Blocks.CHEST, chest);
         });
     }
@@ -192,7 +191,7 @@ public final class ModGameTests {
         prepare(helper);
         chest(helper, MIDDLE, 4);
         BlockPos door = house(helper, Blocks.STONE_BRICKS, Blocks.IRON_DOOR, true);
-        hungry(helper, EntityTypes.POLAR_BEAR, new BlockPos(3, 2, 12));
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(3, 2, 12));
         helper.runAfterDelay(1600, () -> {
             helper.assertBlockPresent(Blocks.IRON_DOOR, door);
             helper.assertBlockPresent(Blocks.CHEST, MIDDLE);
@@ -204,7 +203,7 @@ public final class ModGameTests {
     private static void packRunsOutOfFood(GameTestHelper helper) {
         prepare(helper);
         for (int i = 0; i < 6; i++) {
-            hungry(helper, EntityTypes.FOX, new BlockPos(4 + i, 2, 4));
+            hungry(helper, EntityType.FOX, new BlockPos(4 + i, 2, 4));
         }
         for (int i = 0; i < 8; i++) {
             helper.spawnItem(Items.BREAD, 6 + i, 2, 12);
@@ -225,7 +224,7 @@ public final class ModGameTests {
         plant(helper, berries, Blocks.GRASS_BLOCK,
                 Blocks.SWEET_BERRY_BUSH.defaultBlockState().setValue(SweetBerryBushBlock.AGE, 3));
         plant(helper, young, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 3));
-        Mob rabbit = hungry(helper, EntityTypes.RABBIT, new BlockPos(7, 2, 12));
+        Mob rabbit = hungry(helper, EntityType.RABBIT, new BlockPos(7, 2, 12));
         helper.succeedWhen(() -> {
             helper.assertBlockState(wheat, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) < 3,
                     state -> Component.literal("The wheat wasn't grazed down to a seedling"));
@@ -261,7 +260,7 @@ public final class ModGameTests {
         prepare(helper);
         helper.setBlock(MIDDLE, Blocks.HAY_BLOCK);
         helper.spawnItem(Items.WHEAT, 14, 2, 14);
-        Mob cow = hungry(helper, EntityTypes.COW, new BlockPos(5, 2, 5));
+        Mob cow = hungry(helper, EntityType.COW, new BlockPos(5, 2, 5));
         helper.succeedWhen(() -> {
             helper.assertBlockNotPresent(Blocks.HAY_BLOCK, MIDDLE);
             helper.assertItemEntityNotPresent(Items.WHEAT, MIDDLE, 12);
@@ -275,7 +274,7 @@ public final class ModGameTests {
         plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
         ServerPlayer player = player(helper, new BlockPos(6, 2, 6));
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT));
-        Mob cow = hungry(helper, EntityTypes.COW, new BlockPos(10, 2, 10));
+        Mob cow = hungry(helper, EntityType.COW, new BlockPos(10, 2, 10));
         helper.runAfterDelay(400, () -> {
             helper.assertBlockState(MIDDLE, state -> state.is(Blocks.WHEAT) && state.getValue(CropBlock.AGE) == 7,
                     state -> Component.literal("The cow ate the crop instead of following the player"));
@@ -299,7 +298,7 @@ public final class ModGameTests {
         }
         BlockPos melon = new BlockPos(18, 2, 18);
         helper.setBlock(melon, Blocks.MELON);
-        hungry(helper, EntityTypes.COW, new BlockPos(3, 2, 3));
+        hungry(helper, EntityType.COW, new BlockPos(3, 2, 3));
         helper.succeedWhen(() -> helper.assertBlockNotPresent(Blocks.MELON, melon));
     }
 
@@ -308,7 +307,7 @@ public final class ModGameTests {
         plant(helper, MIDDLE, Blocks.FARMLAND, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
         helper.setBlock(MIDDLE.east(3), Blocks.HAY_BLOCK);
         helper.spawnItem(Items.WHEAT, 10, 2, 8);
-        hungry(helper, EntityTypes.POLAR_BEAR, new BlockPos(8, 2, 12));
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(8, 2, 12));
         helper.runAfterDelay(600, () -> {
             helper.assertBlockPresent(Blocks.HAY_BLOCK, MIDDLE.east(3));
             helper.assertItemEntityPresent(Items.WHEAT, new BlockPos(10, 2, 8), 3);
@@ -328,24 +327,24 @@ public final class ModGameTests {
         steps(helper);
         ServerLevel level = helper.getLevel();
         List<Hoards.Hoard> hoards = Hoards.find(level, helper.absolutePos(MIDDLE));
-        helper.assertTrue(hoards.size() == 1 && hoards.get(0).food() == 128, "Found " + hoards);
+        check(helper, hoards.size() == 1 && hoards.get(0).food() == 128, "Found " + hoards);
         BlockPos hoard = hoards.get(0).pos();
-        Mob bear = Hoards.spawnNear(level, hoard, EntityTypes.POLAR_BEAR, level.getRandom());
+        Mob bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.getRandom());
         // The areas of other tests are close by. In a pen or on a roof there, the bear would have no way out
-        int ground = helper.absolutePos(BlockPos.ZERO).getY() - 1; // Test areas are one block above the ground
+        int ground = helper.absolutePos(BlockPos.ZERO).getY() - 2; // Test areas are two blocks above the ground
         for (int i = 0; i < 50 && (bear == null || bear.getBlockY() != ground); i++) {
             if (bear != null) {
                 bear.discard();
             }
-            bear = Hoards.spawnNear(level, hoard, EntityTypes.POLAR_BEAR, level.getRandom());
+            bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.getRandom());
         }
-        helper.assertTrue(bear != null && bear.getBlockY() == ground, "No bear came");
+        check(helper, bear != null && bear.getBlockY() == ground, "No bear came");
         Mob visitor = bear;
         double distance = Math.sqrt(bear.distanceToSqr(Vec3.atCenterOf(hoard)));
-        helper.assertTrue(distance > 24, "The bear appeared only " + distance + " blocks away");
-        helper.assertTrue(Hoards.draw(level, hoard) == 1, "The bear isn't counted as near the hoard");
+        check(helper, distance > 24, "The bear appeared only " + distance + " blocks away");
+        check(helper, Hoards.draw(level, hoard) == 1, "The bear isn't counted as near the hoard");
         helper.succeedWhen(() -> {
-            helper.assertTrue(!helper.getBlockState(MIDDLE).is(Blocks.CHEST)
+            check(helper, !helper.getBlockState(MIDDLE).is(Blocks.CHEST)
                     || !helper.getBlockState(MIDDLE.east(3)).is(Blocks.CHEST), "Both chests are still there, bear at "
                     + helper.relativePos(visitor.blockPosition()) + ", hunger " + HungryMob.hunger(visitor));
             assertAte(helper, visitor);
@@ -356,7 +355,7 @@ public final class ModGameTests {
         prepare(helper);
         chest(helper, MIDDLE, 64);
         List<Hoards.Hoard> hoards = Hoards.find(helper.getLevel(), helper.absolutePos(MIDDLE));
-        helper.assertTrue(hoards.isEmpty(), "One stack of bread counted as a hoard: " + hoards);
+        check(helper, hoards.isEmpty(), "One stack of bread counted as a hoard: " + hoards);
         helper.succeed();
     }
 
@@ -369,8 +368,8 @@ public final class ModGameTests {
         helper.setBlock(MIDDLE, Blocks.DECORATED_POT);
         DecoratedPotBlockEntity pot = (DecoratedPotBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(MIDDLE));
         pot.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 1L);
-        helper.assertTrue(Foods.countFood(pot) == 0 && !Foods.hasFood(pot, true), "It counted food in an unopened pot");
-        helper.assertTrue(pot.getLootTable() != null, "The pot's loot was decided early");
+        check(helper, Foods.countFood(pot) == 0 && !Foods.hasFood(pot, true), "It counted food in an unopened pot");
+        check(helper, pot.getLootTable() != null, "The pot's loot was decided early");
         helper.succeed();
     }
 
@@ -380,10 +379,10 @@ public final class ModGameTests {
         CHESTS.add(helper.absolutePos(MIDDLE));
         ChestBlockEntity chest = helper.getBlockEntity(MIDDLE, ChestBlockEntity.class);
         chest.setLootTable(BuiltInLootTables.VILLAGE_PLAINS_HOUSE, 1L); // Always has some food in it
-        hungry(helper, EntityTypes.POLAR_BEAR, new BlockPos(4, 2, 4));
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 4));
         helper.runAfterDelay(600, () -> {
             helper.assertBlockPresent(Blocks.CHEST, MIDDLE);
-            helper.assertTrue(chest.saveWithoutMetadata(helper.getLevel().registryAccess()).contains("LootTable"), "Something looked inside the chest");
+            check(helper, chest.saveWithoutMetadata(helper.getLevel().registryAccess()).contains("LootTable"), "Something looked inside the chest");
             helper.succeed();
         });
     }
@@ -406,9 +405,9 @@ public final class ModGameTests {
      */
     private static void stuckCowStopsFollowing(GameTestHelper helper) {
         prepare(helper);
-        Mob leader = calm(helper, EntityTypes.COW, new BlockPos(3, 2, 3)); // Older, so this one leads
+        Mob leader = calm(helper, EntityType.COW, new BlockPos(3, 2, 3)); // Older, so this one leads
         leader.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
-        Mob cow = calm(helper, EntityTypes.COW, new BlockPos(20, 2, 20));
+        Mob cow = calm(helper, EntityType.COW, new BlockPos(20, 2, 20));
         cow.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         HerdGoal goal = new HerdGoal((PathfinderMob) cow);
         boolean[] running = {false};
@@ -432,8 +431,8 @@ public final class ModGameTests {
             checks[0]++;
         });
         helper.runAfterDelay(800, () -> {
-            helper.assertTrue(checks[1] > 0, "It never tried to follow");
-            helper.assertTrue(checks[1] * 3 < checks[0], "It tried to follow " + checks[1] + " times out of " + checks[0]);
+            check(helper, checks[1] > 0, "It never tried to follow");
+            check(helper, checks[1] * 3 < checks[0], "It tried to follow " + checks[1] + " times out of " + checks[0]);
             helper.succeed();
         });
     }
@@ -447,14 +446,14 @@ public final class ModGameTests {
         steps(helper);
         List<Mob> pack = new ArrayList<>();
         for (int i = 0; i < 3; i++) {
-            pack.add(calm(helper, EntityTypes.WOLF, MIDDLE.east(i * 2)));
+            pack.add(calm(helper, EntityType.WOLF, MIDDLE.east(i * 2)));
         }
         Vec3 start = pack.get(0).position();
         helper.succeedWhen(() -> {
             for (Mob wolf : pack) {
                 ((HungryMob) wolf).hungrywilds$setHunger(0); // So that it isn't looking for food that moves them
             }
-            helper.assertTrue(!pack.get(0).position().closerThan(start, 15), "The leader is still where it started");
+            check(helper, !pack.get(0).position().closerThan(start, 15), "The leader is still where it started");
             assertTogether(helper, pack, 11);
         });
     }
@@ -463,20 +462,20 @@ public final class ModGameTests {
         prepare(helper);
         ServerLevel level = helper.getLevel();
         BlockPos hoard = helper.absolutePos(MIDDLE);
-        List<Mob> wolves = Hoards.spawnGroupNear(level, hoard, EntityTypes.WOLF, 3, level.getRandom());
-        helper.assertTrue(wolves.size() == 2 || wolves.size() == 3, wolves.size() + " wolves came");
+        List<Mob> wolves = Hoards.spawnGroupNear(level, hoard, EntityType.WOLF, 3, level.getRandom());
+        check(helper, wolves.size() == 2 || wolves.size() == 3, wolves.size() + " wolves came");
         assertTogether(helper, wolves, 8);
-        int one = Hoards.spawnGroupNear(level, hoard, EntityTypes.WOLF, 1, level.getRandom()).size();
-        helper.assertTrue(one == 1, "Room for one, but " + one + " came");
-        int bears = Hoards.spawnGroupNear(level, hoard, EntityTypes.POLAR_BEAR, 3, level.getRandom()).size();
-        helper.assertTrue(bears == 1, "Bears live alone, but " + bears + " came");
+        int one = Hoards.spawnGroupNear(level, hoard, EntityType.WOLF, 1, level.getRandom()).size();
+        check(helper, one == 1, "Room for one, but " + one + " came");
+        int bears = Hoards.spawnGroupNear(level, hoard, EntityType.POLAR_BEAR, 3, level.getRandom()).size();
+        check(helper, bears == 1, "Bears live alone, but " + bears + " came");
         helper.succeed();
     }
 
     private static void assertTogether(GameTestHelper helper, List<Mob> herd, double distance) {
         for (Mob mob : herd) {
             double away = mob.distanceTo(herd.get(0));
-            helper.assertTrue(away <= distance, "One is " + away + " blocks from the leader");
+            check(helper, away <= distance, "One is " + away + " blocks from the leader");
         }
     }
 
@@ -484,20 +483,20 @@ public final class ModGameTests {
 
     private static void wolfHuntsPig(GameTestHelper helper) {
         prepare(helper);
-        Mob wolf = hungry(helper, EntityTypes.WOLF, new BlockPos(5, 2, 5));
-        Mob pig = helper.spawn(EntityTypes.PIG, MIDDLE);
+        Mob wolf = hungry(helper, EntityType.WOLF, new BlockPos(5, 2, 5));
+        Mob pig = helper.spawn(EntityType.PIG, MIDDLE);
         helper.succeedWhen(() -> {
-            helper.assertTrue(pig.isDeadOrDying(), "The pig is still alive");
-            helper.assertTrue(HungryMob.hunger(wolf) < 60, "The kill didn't feed the wolf");
+            check(helper, pig.isDeadOrDying(), "The pig is still alive");
+            check(helper, HungryMob.hunger(wolf) < 60, "The kill didn't feed the wolf");
         });
     }
 
     private static void wolfAttacksPlayer(GameTestHelper helper) {
         prepare(helper);
         ServerPlayer player = player(helper, MIDDLE);
-        hungry(helper, EntityTypes.WOLF, new BlockPos(6, 2, 12));
+        hungry(helper, EntityType.WOLF, new BlockPos(6, 2, 12));
         helper.succeedWhen(() -> {
-            helper.assertTrue(player.getHealth() < player.getMaxHealth(), "The player wasn't hurt");
+            check(helper, player.getHealth() < player.getMaxHealth(), "The player wasn't hurt");
             // Otherwise the player would stay in the world and draw animals away in later tests
             helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         });
@@ -508,7 +507,7 @@ public final class ModGameTests {
     private static void namedBearDoesNothing(GameTestHelper helper) {
         prepare(helper);
         chest(helper, MIDDLE, 4);
-        hungry(helper, EntityTypes.POLAR_BEAR, new BlockPos(6, 2, 6)).setCustomName(Component.literal("Bob"));
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(6, 2, 6)).setCustomName(Component.literal("Bob"));
         helper.runAfterDelay(800, () -> {
             helper.assertBlockPresent(Blocks.CHEST, MIDDLE);
             helper.succeed();
@@ -517,13 +516,13 @@ public final class ModGameTests {
 
     private static void tameWolfDoesNothing(GameTestHelper helper) {
         prepare(helper);
-        Wolf wolf = hungry(helper, EntityTypes.WOLF, new BlockPos(6, 2, 6));
+        Wolf wolf = hungry(helper, EntityType.WOLF, new BlockPos(6, 2, 6));
         wolf.setTame(true, false);
-        Mob pig = helper.spawn(EntityTypes.PIG, MIDDLE);
+        Mob pig = helper.spawn(EntityType.PIG, MIDDLE);
         ((HungryMob) pig).hungrywilds$setHunger(0); // Or the pig might eat the bread itself
         helper.spawnItem(Items.BREAD, 8, 2, 8);
         helper.runAfterDelay(800, () -> {
-            helper.assertTrue(pig.isAlive(), "A pet killed the pig");
+            check(helper, pig.isAlive(), "A pet killed the pig");
             helper.assertItemEntityPresent(Items.BREAD, new BlockPos(8, 2, 8), 3);
             helper.succeed();
         });
@@ -533,15 +532,15 @@ public final class ModGameTests {
 
     private static void hungerIsSaved(GameTestHelper helper) {
         prepare(helper);
-        Mob bear = helper.spawn(EntityTypes.POLAR_BEAR, new BlockPos(6, 2, 6));
+        Mob bear = helper.spawn(EntityType.POLAR_BEAR, new BlockPos(6, 2, 6));
         ((HungryMob) bear).hungrywilds$setHunger(73);
-        Mob loaded = EntityTypes.POLAR_BEAR.create(helper.getLevel(), EntitySpawnReason.LOAD);
+        Mob loaded = EntityType.POLAR_BEAR.create(helper.getLevel(), EntitySpawnReason.LOAD);
         TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
                 helper.getLevel().registryAccess());
         bear.saveWithoutId(saved);
         loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(),
                 saved.buildResult()));
-        helper.assertTrue(HungryMob.hunger(loaded) == 73, "Hunger was " + HungryMob.hunger(loaded) + " after loading");
+        check(helper, HungryMob.hunger(loaded) == 73, "Hunger was " + HungryMob.hunger(loaded) + " after loading");
         helper.succeed();
     }
 
@@ -579,9 +578,9 @@ public final class ModGameTests {
         // The block that stands for the test is just outside the corner of its area
         BlockPos testBlock = helper.absolutePos(BlockPos.ZERO).offset(0, -1, -1);
         ((TestInstanceBlockEntity) level.getBlockEntity(testBlock)).removeBarriers();
-        ChunkPos center = ChunkPos.containing(helper.absolutePos(MIDDLE));
+        ChunkPos center = new ChunkPos(helper.absolutePos(MIDDLE));
         List<ChunkPos> chunks = ChunkPos.rangeClosed(center, 4).toList();
-        chunks.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
+        chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
         helper.startSequence()
                 .thenWaitUntil(() -> {
                     boolean loaded = chunks.stream().allMatch(
@@ -591,7 +590,7 @@ public final class ModGameTests {
                         // pause, all the ticks a test may take could be over before the land is there
                         Uninterruptibles.sleepUninterruptibly(20, TimeUnit.MILLISECONDS);
                     }
-                    helper.assertTrue(loaded, "The land around isn't loaded");
+                    check(helper, loaded, "The land around isn't loaded");
                 })
                 .thenExecute(() -> {
                     growGrass(helper, chunks);
@@ -701,19 +700,24 @@ public final class ModGameTests {
         return player;
     }
 
+    /** Fails the test with a message if something isn't so. */
+    private static void check(GameTestHelper helper, boolean isSo, String message) {
+        helper.assertTrue(isSo, Component.literal(message));
+    }
+
     private static void assertAte(GameTestHelper helper, Mob mob) {
-        helper.assertTrue(HungryMob.hunger(mob) < 90, "It didn't eat, hunger is " + HungryMob.hunger(mob));
+        check(helper, HungryMob.hunger(mob) < 90, "It didn't eat, hunger is " + HungryMob.hunger(mob));
     }
 
     /** A test without its file in test_instance would be left out, and nobody would notice. */
     private static void assertNoneMissing(GameTestHelper helper) {
-        TreeSet<Identifier> missing = new TreeSet<>(all().keySet());
+        TreeSet<ResourceLocation> missing = new TreeSet<>(all().keySet());
         missing.removeAll(helper.getLevel().registryAccess().lookupOrThrow(Registries.TEST_INSTANCE).keySet());
-        helper.assertTrue(missing.isEmpty(), "No file in test_instance for " + missing);
+        check(helper, missing.isEmpty(), "No file in test_instance for " + missing);
     }
 
-    private static void add(Map<Identifier, Consumer<GameTestHelper>> tests, String name,
+    private static void add(Map<ResourceLocation, Consumer<GameTestHelper>> tests, String name,
                             Consumer<GameTestHelper> test) {
-        tests.put(Identifier.fromNamespaceAndPath(HungryWilds.MOD_ID, name), test);
+        tests.put(ResourceLocation.fromNamespaceAndPath(HungryWilds.MOD_ID, name), test);
     }
 }
