@@ -1,6 +1,6 @@
 # Hungry Wilds
 
-Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge, NeoForge and Fabric.
+Wild animals get hungry and come looking for food. For Minecraft 1.21.1 on Forge, NeoForge and Fabric.
 
 - **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
 - **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
@@ -64,7 +64,7 @@ In a copy of a world, with cheats on. The first command makes a starving bear:
 | `common/src/test` | Quick tests that don't need the game |
 | `common/src/gametest` | Tests that run in a real world, on all three loaders |
 
-You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
+You need Java 21 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 | Command | What it does |
 | --- | --- |
@@ -76,8 +76,8 @@ You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 | Branch | `mod_version` | Release | File |
 | --- | --- | --- | --- |
-| `beta` | `1.2.3v4` | Pre-release `v1.2.3v4-beta` | `HungryWilds-forge-1.20.1-1.2.3v4-beta.jar` |
-| `main` | `1.2.3` | Full release `v1.2.3` | `HungryWilds-forge-1.20.1-1.2.3.jar` |
+| `beta` | `1.2.3v4` | Pre-release `v1.2.3v4-beta` | `HungryWilds-forge-1.21.1-1.2.3v4-beta.jar` |
+| `main` | `1.2.3` | Full release `v1.2.3` | `HungryWilds-forge-1.21.1-1.2.3.jar` |
 
 1. Work on a branch and open a pull request into `beta`. Write `Fixes #12` in a commit message when it solves an issue.
 2. To release a beta, raise the number after the `v` in `mod_version` in `gradle.properties`, and add what changed to `CHANGELOG.md`. Once that is on `beta` and every test passes on all three loaders, the beta is released.
@@ -91,7 +91,7 @@ If a test fails on any loader, nothing is released. `main` never takes a beta ve
 
 Each release page has the three jars, the changes, the issues solved and reported since the last release, and links. Add your CurseForge, Modrinth, wiki and Discord pages in `gradle.properties`.
 
-The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-1.20.1`, and a build script uses `hungrywilds:forge-1.20.1:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the **Packages** job fails, choose **Re-run failed jobs** on that run.
+The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-1.21.1`, and a build script uses `hungrywilds:forge-1.21.1:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the **Packages** job fails, choose **Re-run failed jobs** on that run.
 
 Each release is also uploaded to CurseForge, with its changes as the changelog. [Set it up once](curseforge/README.md#automatic-uploads); until then, that step is skipped.
 
