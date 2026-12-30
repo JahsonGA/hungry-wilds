@@ -1,5 +1,6 @@
 package io.github.hungrywilds.gametest;
 
+import com.google.common.util.concurrent.Uninterruptibles;
 import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HerdGoal;
@@ -23,6 +24,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -51,6 +53,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /** Tests that run in a real world. Every test here runs on Forge, NeoForge and Fabric. */
@@ -319,7 +322,7 @@ public final class ModGameTests {
         BlockPos hoard = hoards.get(0).pos();
         Mob bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.random);
         // The areas of other tests are close by. In a pen or on a roof there, the bear would have no way out
-        int ground = level.getMinBuildHeight() + 4; // The flat test world is four blocks thick
+        int ground = level.getMinY() + 4; // The flat test world is four blocks thick
         for (int i = 0; i < 50 && (bear == null || bear.getBlockY() != ground); i++) {
             if (bear != null) {
                 bear.discard();
@@ -522,7 +525,7 @@ public final class ModGameTests {
         prepare(helper);
         Mob bear = helper.spawn(EntityType.POLAR_BEAR, new BlockPos(6, 2, 6));
         ((HungryMob) bear).hungrywilds$setHunger(73);
-        Mob loaded = EntityType.POLAR_BEAR.create(helper.getLevel());
+        Mob loaded = EntityType.POLAR_BEAR.create(helper.getLevel(), EntitySpawnReason.LOAD);
         loaded.load(bear.saveWithoutId(new CompoundTag()));
         helper.assertTrue(HungryMob.hunger(loaded) == 73, "Hunger was " + HungryMob.hunger(loaded) + " after loading");
         helper.succeed();
@@ -563,8 +566,16 @@ public final class ModGameTests {
         List<ChunkPos> chunks = ChunkPos.rangeClosed(center, 4).toList();
         chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(
-                        chunk -> level.isPositionEntityTicking(chunk.getWorldPosition())), "The land around isn't loaded"))
+                .thenWaitUntil(() -> {
+                    boolean loaded = chunks.stream().allMatch(
+                        chunk -> level.isPositionEntityTicking(chunk.getWorldPosition()));
+                    if (!loaded) {
+                        // Land loads in the background, and the test server runs ticks as fast as it can. Without a
+                        // pause, all the ticks a test may take could be over before the land is there
+                        Uninterruptibles.sleepUninterruptibly(20, TimeUnit.MILLISECONDS);
+                    }
+                    helper.assertTrue(loaded, "The land around isn't loaded");
+                })
                 .thenExecute(() -> test.accept(helper));
     }
 

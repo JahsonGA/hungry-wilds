@@ -4,6 +4,7 @@ import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.config.HungryWildsConfig;
 import io.github.hungrywilds.world.Foods;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -50,15 +51,16 @@ public class HuntGoal extends TargetGoal {
     }
 
     private LivingEntity findQuarry() {
+        ServerLevel level = getServerLevel(mob);
         HungryWildsConfig config = HungryWilds.config();
         double base = HungryMob.range(mob, config.huntRange);
         LivingEntity best = null;
         double bestDistance = Double.MAX_VALUE;
 
-        if (config.huntPlayers && mob.level().getDifficulty() != Difficulty.PEACEFUL) {
+        if (config.huntPlayers && level.getDifficulty() != Difficulty.PEACEFUL) {
             // The game never lets a range go below two blocks
             double farthest = Math.max(2.0, base * Math.max(1.0, config.carryingFoodMultiplier));
-            for (Player player : mob.level().players()) {
+            for (Player player : level.players()) {
                 double distance = mob.distanceToSqr(player);
                 // The cheap check comes first. Most players are far too far away to look through their inventory
                 if (distance >= bestDistance || distance > farthest * farthest) {
@@ -66,7 +68,7 @@ public class HuntGoal extends TargetGoal {
                 }
                 double reach = Foods.isCarryingFood(player) ? base * config.carryingFoodMultiplier : base;
                 // The test leaves out creative and spectator players, and those the animal can't see
-                if (TargetingConditions.forCombat().range(reach).test(mob, player)) {
+                if (TargetingConditions.forCombat().range(reach).test(level, mob, player)) {
                     best = player;
                     bestDistance = distance;
                     range = reach;
@@ -75,10 +77,10 @@ public class HuntGoal extends TargetGoal {
         }
         if (config.huntAnimals) {
             TargetingConditions conditions = TargetingConditions.forCombat().range(base);
-            for (Mob prey : mob.level().getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(base, 6.0, base),
+            for (Mob prey : level.getEntitiesOfClass(Mob.class, mob.getBoundingBox().inflate(base, 6.0, base),
                     HuntGoal::isPrey)) {
                 double distance = mob.distanceToSqr(prey);
-                if (prey != mob && distance < bestDistance && conditions.test(mob, prey)) {
+                if (prey != mob && distance < bestDistance && conditions.test(level, mob, prey)) {
                     best = prey;
                     bestDistance = distance;
                     range = base;

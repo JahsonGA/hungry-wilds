@@ -31,31 +31,40 @@ jobs:
     name: Version to release
     needs: source-branch
     runs-on: ubuntu-latest
-    # The key is in an environment: beta and the default branch get it straight away, anything else waits for my approval
-    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta') && 'dev-tools' || 'dev-tools-review' }}
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
           fetch-tags: true
-      # The scripts live in my private dev-tools repo. A read-only key from my GitHub App fetches them for this run.
-      - name: Check the dev tools key
-        if: vars.DEV_TOOLS_APP_ID == ''
-        run: echo "::error::Set the DEV_TOOLS_APP_ID variable and DEV_TOOLS_KEY secret (new-project.mjs does it)." && exit 1
-      - name: Get the dev tools
-        id: tools
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.DEV_TOOLS_APP_ID }}
-          private-key: ${{ secrets.DEV_TOOLS_KEY }}
-          owner: JahsonGA
-          repositories: dev-tools
-          permission-contents: read
-      - uses: actions/checkout@v7
-        with:
-          repository: JahsonGA/dev-tools
-          ref: v1
-          token: ${{ steps.tools.outputs.token }}
-          path: .dev-tools
-      - run: node .dev-tools/scripts/minecraft/release.mjs check
+      # Plain shell on purpose: a pull request run can't get the dev tools key without waiting for my approval
+      - name: Full version that isn't released yet
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          setting() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" gradle.properties | head -1 | tr -d '\r[:space:]'; }
+          version=$(setting mod_version)
+          # Each Minecraft version has its own tags: v1.2.3 on main, and v1.2.3-1.21.1 on main-1.21.1
+          line=$(setting release_line)
+          if [ "main${line:+-$line}" != "$BASE" ]; then
+            echo "::error::$BASE and release_line=$line in gradle.properties don't belong together."
+            exit 1
+          fi
+          tag="v$version${line:+-$line}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(v[1-9][0-9]*)?$ ]]; then
+            echo "::error::mod_version must look like 1.2.3, or 1.2.3v4 for a beta, not \"$version\""
+            exit 1
+          fi
+          if [[ "$version" == *v* ]]; then
+            echo "::error::$version is a beta version, and main only takes full versions. Set mod_version to ${version%v*} on beta first."
+            exit 1
+          fi
+          if [ "$version" = 0.0.0 ]; then
+            echo "::error::Merging this would not release anything: 0.0.0 means no version has been chosen yet."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "::error::Merging this would not release anything: $tag is already released."
+            exit 1
+          fi
+          echo "Merging this releases $tag."

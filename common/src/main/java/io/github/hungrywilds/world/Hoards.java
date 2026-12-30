@@ -12,10 +12,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.ChunkPos;
@@ -297,7 +297,7 @@ public final class Hoards {
             return null;
         }
         // Another mod can say no, which gives null here
-        if (type.spawn(level, pos, MobSpawnType.EVENT) instanceof PathfinderMob mob) {
+        if (type.spawn(level, pos, EntitySpawnReason.EVENT) instanceof PathfinderMob mob) {
             mob.setBaby(false); // Some animals are born young at random, and those never raid
             ((HungryMob) mob).hungrywilds$setHunger(100.0F);
             HungryMob.drawToHoard(mob, CHECK_TICKS + 200);
