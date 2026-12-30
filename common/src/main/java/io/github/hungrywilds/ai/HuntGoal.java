@@ -19,9 +19,17 @@ public class HuntGoal extends TargetGoal {
     /** How much a kill lowers hunger. */
     private static final double KILL_VALUE = 60.0;
 
+    /** A hunt ends after this many ticks without a bite or getting any closer. The prey may be behind a fence. */
+    private static final long MAX_IDLE_TICKS = 20L * 30;
+    /** How long to leave prey alone after that, in ticks. It gives the animal time to raid a chest instead. */
+    private static final int BREAK_TICKS = 20 * 60;
+
     private LivingEntity quarry;
     private double range = 16.0;
     private long nextSearch;
+    /** The closest this hunt has come to the quarry, and when it last got anywhere. */
+    private double closest;
+    private long lastProgress;
 
     public HuntGoal(PathfinderMob mob) {
         super(mob, false);
@@ -87,12 +95,33 @@ public class HuntGoal extends TargetGoal {
     public void start() {
         RangeBoost.apply(mob, range);
         mob.setTarget(quarry);
+        closest = mob.distanceTo(quarry);
+        lastProgress = mob.level().getGameTime();
         super.start();
     }
 
     @Override
     public boolean canContinueToUse() {
-        return HungryMob.wantsMore(mob) && super.canContinueToUse();
+        return HungryMob.wantsMore(mob) && super.canContinueToUse() && !isGettingNowhere();
+    }
+
+    private boolean isGettingNowhere() {
+        if (quarry == null) {
+            return false;
+        }
+        long now = mob.level().getGameTime();
+        double distance = mob.distanceTo(quarry);
+        if (distance < closest - 1.0) {
+            closest = distance;
+            lastProgress = now;
+        } else if (quarry.getLastHurtByMob() == mob && quarry.hurtTime > 0) {
+            lastProgress = now;
+        }
+        if (now - lastProgress < MAX_IDLE_TICKS) {
+            return false;
+        }
+        nextSearch = now + BREAK_TICKS + mob.getRandom().nextInt(BREAK_TICKS / 2);
+        return true;
     }
 
     /** Lets prey get a little farther away than where it was spotted before the chase ends. */
