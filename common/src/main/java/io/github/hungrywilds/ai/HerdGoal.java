@@ -25,8 +25,13 @@ public class HerdGoal extends Goal {
     private static final double CLOSE_ENOUGH = 5.0;
     /** How far a herd travels at a time. */
     private static final int TRAVEL_DISTANCE = 24;
+    /** Shorter trips don't count as travelling, so the leader looks for another place. */
+    private static final double SHORTEST_TRIP = 16.0;
     /** Half a minute. The game only asks whether to go on every other tick, so this counts those. */
     private static final int MAX_WALK_CHECKS = 10 * 30;
+
+    /** After this many seconds of trying to follow without getting anywhere, something is in the way. */
+    private static final int MAX_STUCK_SECONDS = 5;
 
     private final PathfinderMob mob;
     /** Livestock stays where it is kept. */
@@ -35,9 +40,13 @@ public class HerdGoal extends Goal {
     /** The animal being followed, or null while leading the herd somewhere. */
     private Mob leader;
     private Vec3 journey;
+    /** Where the last journey began, or null. The next one goes on from there instead of straight back. */
+    private Vec3 cameFrom;
     private long nextCheck;
     private long nextJourney;
     private int walkChecks;
+    private int stuckSeconds;
+    private Vec3 lastPosition = Vec3.ZERO;
 
     public HerdGoal(PathfinderMob mob) {
         this.mob = mob;
@@ -73,13 +82,24 @@ public class HerdGoal extends Goal {
         if (alone || !travels || now < nextJourney) {
             return false;
         }
-        boolean first = nextJourney == 0;
-        nextJourney = now + 20L * (60 + mob.getRandom().nextInt(60));
-        if (first) {
-            return false; // Settle down for a while after appearing
+        long later = now + 20L * (60 + mob.getRandom().nextInt(60));
+        if (nextJourney == 0) {
+            nextJourney = later; // Settle down for a while after appearing
+            return false;
         }
-        journey = DefaultRandomPos.getPos(mob, TRAVEL_DISTANCE, 7);
-        return journey != null;
+        // The game often finds no place, or one close by. Then try again at the next check, a few seconds from now
+        Vec3 place = DefaultRandomPos.getPos(mob, TRAVEL_DISTANCE, 7);
+        if (place == null || place.closerThan(mob.position(), SHORTEST_TRIP)) {
+            return false;
+        }
+        // Someplace with only one way out, such as a small valley, would keep the herd there. So after a minute, going back is fine
+        if (cameFrom != null && now < nextJourney + 20 * 60 && place.closerThan(cameFrom, SHORTEST_TRIP)) {
+            return false;
+        }
+        cameFrom = mob.position();
+        nextJourney = later;
+        journey = place;
+        return true;
     }
 
     /** Fighting, and following a player who holds out food, come before the herd. */
@@ -89,7 +109,7 @@ public class HerdGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        if (++walkChecks > MAX_WALK_CHECKS || isBusy()) {
+        if (++walkChecks > MAX_WALK_CHECKS || stuckSeconds >= MAX_STUCK_SECONDS || isBusy()) {
             return false;
         }
         if (leader != null) {
@@ -101,6 +121,8 @@ public class HerdGoal extends Goal {
     @Override
     public void start() {
         walkChecks = 0;
+        stuckSeconds = 0;
+        lastPosition = mob.position();
         RangeBoost.apply(mob, HERD_RANGE + 8.0);
         if (leader == null) {
             mob.getNavigation().moveTo(journey.x, journey.y, journey.z, SPEED);
@@ -112,11 +134,18 @@ public class HerdGoal extends Goal {
         // The leader moves too, so look for a new way every second
         if (leader != null && walkChecks % 10 == 1) {
             mob.getNavigation().moveTo(leader, SPEED);
+            stuckSeconds = mob.position().closerThan(lastPosition, 0.5) ? stuckSeconds + 1 : 0;
+            lastPosition = mob.position();
         }
     }
 
     @Override
     public void stop() {
+        if (stuckSeconds >= MAX_STUCK_SECONDS) {
+            // The leader is probably in another pen. Pushing against the fence all day would keep this one from
+            // wandering and eating grass, and sheep need grass to grow their wool back
+            nextCheck = mob.level().getGameTime() + 20L * (30 + mob.getRandom().nextInt(30));
+        }
         leader = null;
         journey = null;
         mob.getNavigation().stop();

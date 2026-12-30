@@ -12,6 +12,12 @@ Hungry animals should put less load on the server, mostly around bases with a lo
 - Looking for food, checking chests and finding hoards all take less work, and hoard checks are spread out over time.
 - Animals give up sooner on food they can't reach, such as crops behind a fence, and look for something else.
 - A crop that has just ripened can take up to 10 seconds longer to be noticed.
+- Wild herds and packs travel more reliably. Before, they often stayed put for minutes.
+- Farm animals no longer keep pushing against a fence to reach a herd in another pen, which also kept sheep from growing their wool back.
+- Predators give up on prey they can't reach after half a minute, and look for other food.
+- A large animal that stops to rest on its way to food in the open no longer goes and breaks a nearby door.
+- Food in a Farmer's Delight cooking pot no longer counts twice toward a hoard.
+- Environmental's yaks eat crops, wheat and hay.
 
 ## 1.0.1
 
