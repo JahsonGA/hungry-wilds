@@ -5,6 +5,14 @@ What each version changes, for players. The release page shows the section for i
 Without a section, it lists the commit messages instead. The heading is the version without the vW: ## 1.2.3
 -->
 
+## 1.0.2
+
+Hungry animals should put less load on the server, mostly around bases with a lot of chests or crops.
+
+- Looking for food, checking chests and finding hoards all take less work, and hoard checks are spread out over time.
+- Animals give up sooner on food they can't reach, such as crops behind a fence, and look for something else.
+- A crop that has just ripened can take up to 10 seconds longer to be noticed.
+
 ## 1.0.1
 
 No changes to the mod itself. Its page on jahsonga-dev.com now lists it with the other game mods, with download buttons for CurseForge and GitHub.
