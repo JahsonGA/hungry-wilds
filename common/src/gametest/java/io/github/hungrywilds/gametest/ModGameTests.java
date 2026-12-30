@@ -2,7 +2,9 @@ package io.github.hungrywilds.gametest;
 
 import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
+import io.github.hungrywilds.ai.HerdGoal;
 import io.github.hungrywilds.ai.HungryMob;
+import io.github.hungrywilds.world.Foods;
 import io.github.hungrywilds.world.Hoards;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -23,6 +25,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -36,6 +41,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
@@ -65,6 +71,8 @@ public final class ModGameTests {
         add(tests, "bear_smashes_door_on_west", 1700, helper -> bearSmashesDoor(helper, true));
         add(tests, "bear_smashes_door_on_east", 1700, helper -> bearSmashesDoor(helper, false));
         add(tests, "bear_goes_around_to_door", 1700, ModGameTests::bearGoesAroundToDoor);
+        add(tests, "resting_bear_leaves_door_alone", 1700, ModGameTests::restingBearLeavesDoorAlone);
+        add(tests, "bear_gives_up_on_pig_out_of_reach", 1700, ModGameTests::bearGivesUpOnPigOutOfReach);
         add(tests, "iron_door_holds", 1700, ModGameTests::ironDoorHolds);
         add(tests, "pack_runs_out_of_food", 900, ModGameTests::packRunsOutOfFood);
         add(tests, "rabbit_eats_ripe_crops", 1500, ModGameTests::rabbitEatsRipeCrops);
@@ -80,8 +88,10 @@ public final class ModGameTests {
         add(tests, "hoard_brings_a_bear", 2400, helper -> withLandAround(helper, ModGameTests::hoardBringsABear));
         add(tests, "small_store_is_no_hoard", 100, ModGameTests::smallStoreIsNoHoard);
         add(tests, "unopened_loot_chest_is_left_alone", 700, ModGameTests::unopenedLootChestIsLeftAlone);
+        add(tests, "unopened_loot_pot_is_left_alone", 100, ModGameTests::unopenedLootPotIsLeftAlone);
         add(tests, "cows_come_together", 1200, helper -> comeTogether(helper, EntityType.COW));
         add(tests, "wolves_come_together", 1200, helper -> comeTogether(helper, EntityType.WOLF));
+        add(tests, "stuck_cow_stops_following", 900, ModGameTests::stuckCowStopsFollowing);
         add(tests, "wolf_pack_travels", 6000, helper -> withLandAround(helper, ModGameTests::wolfPackTravels));
         add(tests, "herds_come_to_hoards_as_a_group", 300,
                 helper -> withLandAround(helper, ModGameTests::herdsComeToHoardsAsAGroup));
@@ -127,6 +137,42 @@ public final class ModGameTests {
             helper.assertBlockNotPresent(Blocks.OAK_DOOR, door);
             helper.assertBlockNotPresent(Blocks.CHEST, chest);
             assertAte(helper, bear);
+        });
+    }
+
+    /** Some animals from other mods sit down on the way. The food is out in the open, so the door is none of its business. */
+    private static void restingBearLeavesDoorAlone(GameTestHelper helper) {
+        prepare(helper);
+        wall(helper);
+        BlockPos door = house(helper, Blocks.STONE, Blocks.OAK_DOOR, true);
+        BlockPos melon = new BlockPos(6, 2, 8);
+        helper.setBlock(melon, Blocks.MELON);
+        Mob bear = hungry(helper, EntityType.POLAR_BEAR, new BlockPos(3, 2, 21));
+        AttributeInstance speed = bear.getAttribute(Attributes.MOVEMENT_SPEED);
+        double normal = speed.getBaseValue();
+        helper.runAfterDelay(20, () -> speed.setBaseValue(0));
+        helper.runAfterDelay(110, () -> speed.setBaseValue(normal));
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.OAK_DOOR, door);
+            helper.assertBlockNotPresent(Blocks.MELON, melon);
+        });
+    }
+
+    /** It can see the pig but never get to it, and there is a chest with bread nearby. */
+    private static void bearGivesUpOnPigOutOfReach(GameTestHelper helper) {
+        prepare(helper);
+        wall(helper);
+        for (int y = 2; y < 6; y++) {
+            helper.setBlock(new BlockPos(12, y, 12), Blocks.STONE);
+        }
+        Mob pig = calm(helper, EntityType.PIG, new BlockPos(12, 6, 12));
+        pig.setNoAi(true); // So that it stays up there
+        BlockPos chest = new BlockPos(4, 2, 20);
+        chest(helper, chest, 16);
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 12));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pig.isAlive(), "The bear got to the pig");
+            helper.assertBlockNotPresent(Blocks.CHEST, chest);
         });
     }
 
@@ -304,6 +350,17 @@ public final class ModGameTests {
     // ---- Herds ----
 
     /** Looking inside would create the loot, so the chest must still have its loot table at the end. */
+    /** Looking for hoards mustn't decide what is in a pot, for example in a trial chamber, before a player breaks it. */
+    private static void unopenedLootPotIsLeftAlone(GameTestHelper helper) {
+        prepare(helper);
+        helper.setBlock(MIDDLE, Blocks.DECORATED_POT);
+        DecoratedPotBlockEntity pot = (DecoratedPotBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(MIDDLE));
+        pot.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 1L);
+        helper.assertTrue(Foods.countFood(pot) == 0 && !Foods.hasFood(pot, true), "It counted food in an unopened pot");
+        helper.assertTrue(pot.getLootTable() != null, "The pot's loot was decided early");
+        helper.succeed();
+    }
+
     private static void unopenedLootChestIsLeftAlone(GameTestHelper helper) {
         prepare(helper);
         helper.setBlock(MIDDLE, Blocks.CHEST);
@@ -328,6 +385,44 @@ public final class ModGameTests {
             herd.add(calm(helper, type, corner));
         }
         helper.succeedWhen(() -> assertTogether(helper, herd, 11));
+    }
+
+    /**
+     * A cow that can't get to its leader, for example from the pen next door, has to do other things too.
+     * This one has no speed, so it never gets anywhere. The test runs the goal by itself, the way the game would.
+     */
+    private static void stuckCowStopsFollowing(GameTestHelper helper) {
+        prepare(helper);
+        Mob leader = calm(helper, EntityType.COW, new BlockPos(3, 2, 3)); // Older, so this one leads
+        leader.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        Mob cow = calm(helper, EntityType.COW, new BlockPos(20, 2, 20));
+        cow.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        HerdGoal goal = new HerdGoal((PathfinderMob) cow);
+        boolean[] running = {false};
+        int[] checks = {0, 0}; // All of them, and those with the goal running
+        helper.onEachTick(() -> {
+            if (helper.getTick() % 2 != 0) {
+                return; // The game only looks at goals on every other tick
+            }
+            if (running[0] && !goal.canContinueToUse()) {
+                goal.stop();
+                running[0] = false;
+            }
+            if (!running[0] && goal.canUse()) {
+                goal.start();
+                running[0] = true;
+            }
+            if (running[0]) {
+                goal.tick();
+                checks[1]++;
+            }
+            checks[0]++;
+        });
+        helper.runAfterDelay(800, () -> {
+            helper.assertTrue(checks[1] > 0, "It never tried to follow");
+            helper.assertTrue(checks[1] * 3 < checks[0], "It tried to follow " + checks[1] + " times out of " + checks[0]);
+            helper.succeed();
+        });
     }
 
     /** The pack goes somewhere by itself, and nobody is left behind. */
