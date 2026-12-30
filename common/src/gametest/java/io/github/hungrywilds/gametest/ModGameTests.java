@@ -23,6 +23,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
@@ -319,7 +320,7 @@ public final class ModGameTests {
         BlockPos hoard = hoards.get(0).pos();
         Mob bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.random);
         // The areas of other tests are close by. In a pen or on a roof there, the bear would have no way out
-        int ground = level.getMinBuildHeight() + 4; // The flat test world is four blocks thick
+        int ground = level.getMinY() + 4; // The flat test world is four blocks thick
         for (int i = 0; i < 50 && (bear == null || bear.getBlockY() != ground); i++) {
             if (bear != null) {
                 bear.discard();
@@ -522,7 +523,7 @@ public final class ModGameTests {
         prepare(helper);
         Mob bear = helper.spawn(EntityType.POLAR_BEAR, new BlockPos(6, 2, 6));
         ((HungryMob) bear).hungrywilds$setHunger(73);
-        Mob loaded = EntityType.POLAR_BEAR.create(helper.getLevel());
+        Mob loaded = EntityType.POLAR_BEAR.create(helper.getLevel(), EntitySpawnReason.LOAD);
         loaded.load(bear.saveWithoutId(new CompoundTag()));
         helper.assertTrue(HungryMob.hunger(loaded) == 73, "Hunger was " + HungryMob.hunger(loaded) + " after loading");
         helper.succeed();
