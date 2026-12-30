@@ -30,6 +30,9 @@ public class HuntGoal extends TargetGoal {
     /** The closest this hunt has come to the quarry, and when it last got anywhere. */
     private double closest;
     private long lastProgress;
+    /** The quarry of the last hunt, by its entity number, and when that hunt ended. */
+    private int lastQuarry = -1;
+    private long lastEnd;
 
     public HuntGoal(PathfinderMob mob) {
         super(mob, false);
@@ -95,8 +98,14 @@ public class HuntGoal extends TargetGoal {
     public void start() {
         RangeBoost.apply(mob, range);
         mob.setTarget(quarry);
-        closest = mob.distanceTo(quarry);
-        lastProgress = mob.level().getGameTime();
+        long now = mob.level().getGameTime();
+        // Some animals, such as polar bears, drop their target now and then and pick the same one again. That is still
+        // the same hunt. Starting the count over each time would let it go on forever
+        if (quarry.getId() != lastQuarry || now - lastEnd > MAX_IDLE_TICKS) {
+            closest = mob.distanceTo(quarry);
+            lastProgress = now;
+        }
+        lastQuarry = quarry.getId();
         super.start();
     }
 
@@ -136,6 +145,7 @@ public class HuntGoal extends TargetGoal {
             HungryMob.feed(mob, KILL_VALUE);
         }
         quarry = null;
+        lastEnd = mob.level().getGameTime();
         RangeBoost.clear(mob);
         super.stop();
     }
