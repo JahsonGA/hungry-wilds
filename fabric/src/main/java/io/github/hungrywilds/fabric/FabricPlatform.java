@@ -4,12 +4,13 @@ import io.github.hungrywilds.platform.Platform;
 import io.github.hungrywilds.world.FoodStore;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -34,7 +35,7 @@ public class FabricPlatform implements Platform {
 
     @Override
     public boolean mayGrief(Mob mob) {
-        return mob.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+        return mob.level() instanceof ServerLevel level && level.getGameRules().get(GameRules.MOB_GRIEFING);
     }
 
     @Override

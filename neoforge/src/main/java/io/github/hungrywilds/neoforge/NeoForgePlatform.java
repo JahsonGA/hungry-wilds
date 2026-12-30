@@ -4,6 +4,7 @@ import io.github.hungrywilds.platform.Platform;
 import io.github.hungrywilds.world.FoodStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -13,7 +14,10 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
-import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.ItemUtil;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -41,16 +45,16 @@ public class NeoForgePlatform implements Platform {
         }
         // Some blocks, such as the Farmer's Delight cooking pot, give a different inventory from each side:
         // ingredients from above and the finished meal from below
-        Set<IItemHandler> handlers = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<ResourceHandler<ItemResource>> handlers = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Direction side : new Direction[]{null, Direction.UP, Direction.DOWN}) {
-            IItemHandler handler = blockEntity.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
+            ResourceHandler<ItemResource> handler = blockEntity.getLevel().getCapability(Capabilities.Item.BLOCK,
                     blockEntity.getBlockPos(), blockEntity.getBlockState(), blockEntity, side);
             if (handler != null) {
                 handlers.add(handler);
             }
         }
         List<FoodStore> stores = new ArrayList<>(handlers.size());
-        for (IItemHandler handler : handlers) {
+        for (ResourceHandler<ItemResource> handler : handlers) {
             stores.add(new OfItemHandler(handler));
         }
         return stores;
@@ -58,7 +62,7 @@ public class NeoForgePlatform implements Platform {
 
     @Override
     public boolean mayGrief(Mob mob) {
-        return EventHooks.canEntityGrief(mob.level(), mob);
+        return mob.level() instanceof ServerLevel level && EventHooks.canEntityGrief(level, mob);
     }
 
     @Override
@@ -67,20 +71,28 @@ public class NeoForgePlatform implements Platform {
                 && EventHooks.onEntityDestroyBlock(mob, pos, state);
     }
 
-    private record OfItemHandler(IItemHandler handler) implements FoodStore {
+    private record OfItemHandler(ResourceHandler<ItemResource> handler) implements FoodStore {
         @Override
         public int size() {
-            return handler.getSlots();
+            return handler.size();
         }
 
         @Override
         public ItemStack peek(int slot) {
-            return handler.getStackInSlot(slot);
+            return ItemUtil.getStack(handler, slot);
         }
 
         @Override
         public ItemStack take(int slot, int count) {
-            return handler.extractItem(slot, count, false);
+            ItemResource item = handler.getResource(slot);
+            if (item.isEmpty() || count <= 0) {
+                return ItemStack.EMPTY;
+            }
+            try (Transaction transaction = Transaction.openRoot()) {
+                int taken = handler.extract(slot, item, count, transaction);
+                transaction.commit();
+                return item.toStack(taken);
+            }
         }
     }
 }
