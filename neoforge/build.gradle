@@ -1,18 +1,10 @@
 plugins {
     id 'multiloader-loader'
-    id 'net.neoforged.moddev.legacyforge'
+    id 'net.neoforged.moddev'
 }
 
-mixin {
-    add(sourceSets.main, "${mod_id}.refmap.json")
-    config("${mod_id}.mixins.json")
-}
-
-legacyForge {
-    // For 1.20.1, NeoForge is still a close copy of Forge and is built with the same plugin
-    enable {
-        neoForgeVersion = "${minecraft_version}-${neoforge_version}"
-    }
+neoForge {
+    version = neoforge_version
     parchment {
         minecraftVersion = parchment_minecraft
         mappingsVersion = parchment_version
@@ -28,7 +20,7 @@ legacyForge {
         gameTest {
             type = 'gameTestServer'
             gameDirectory = file('build/gametest')
-            systemProperty 'forge.enabledGameTestNamespaces', mod_id
+            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
         }
     }
     mods {
@@ -36,14 +28,4 @@ legacyForge {
             sourceSet sourceSets.main
         }
     }
-}
-
-dependencies {
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
-}
-
-jar {
-    // Minecraft's own names are different outside the development setup, so the jar is converted to those
-    finalizedBy('reobfJar')
-    manifest.attributes(['MixinConfigs': "${mod_id}.mixins.json"])
 }
