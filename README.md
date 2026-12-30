@@ -99,6 +99,10 @@ The **Downloads** workflow saves the total CurseForge downloads every hour, in [
 
 The release, CurseForge and downloads logic lives in my private dev-tools repo. The workflows here fetch it while they run.
 
+## Support
+
+Hungry Wilds is free. If you enjoy it, you can [support me on Ko-fi](https://ko-fi.com/jahsonga).
+
 ## License
 
 LGPL-3.0-only. See [LICENSE](LICENSE). Build scripts are based on the CC0 [MultiLoader Template](https://github.com/jaredlll08/MultiLoader-Template), by way of [minecraft-mod-template](https://github.com/JahsonGA/minecraft-mod-template).
