@@ -1,5 +1,6 @@
 package io.github.hungrywilds.gametest;
 
+import com.google.common.util.concurrent.Uninterruptibles;
 import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HerdGoal;
@@ -52,6 +53,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /** Tests that run in a real world. Every test here runs on Forge, NeoForge and Fabric. */
@@ -564,8 +566,16 @@ public final class ModGameTests {
         List<ChunkPos> chunks = ChunkPos.rangeClosed(center, 4).toList();
         chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(
-                        chunk -> level.isPositionEntityTicking(chunk.getWorldPosition())), "The land around isn't loaded"))
+                .thenWaitUntil(() -> {
+                    boolean loaded = chunks.stream().allMatch(
+                        chunk -> level.isPositionEntityTicking(chunk.getWorldPosition()));
+                    if (!loaded) {
+                        // Land loads in the background, and the test server runs ticks as fast as it can. Without a
+                        // pause, all the ticks a test may take could be over before the land is there
+                        Uninterruptibles.sleepUninterruptibly(20, TimeUnit.MILLISECONDS);
+                    }
+                    helper.assertTrue(loaded, "The land around isn't loaded");
+                })
                 .thenExecute(() -> test.accept(helper));
     }
 
