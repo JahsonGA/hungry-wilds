@@ -100,16 +100,20 @@ public final class Foods {
         if (isUnopenedLoot(blockEntity)) {
             return 0;
         }
-        int count = 0;
+        // Some blocks open up differently on each side, and a Farmer's Delight cooking pot shows all of its food on
+        // every one of them. Adding those up would count the same food twice, so go by the fullest
+        int most = 0;
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
+            int count = 0;
             for (int slot = 0; slot < store.size(); slot++) {
                 ItemStack stack = store.peek(slot);
                 if (isFood(stack)) {
                     count += stack.getCount();
                 }
             }
+            most = Math.max(most, count);
         }
-        return count;
+        return most;
     }
 
     /** Whether breaking the block would leave its contents inside the item, out of the animal's reach. */
