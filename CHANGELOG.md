@@ -5,6 +5,26 @@ What each version changes, for players. The release page shows the section for i
 Without a section, it lists the commit messages instead. The heading is the version without the vW: ## 1.2.3
 -->
 
+## 1.0.2
+
+First version for Minecraft 1.21.1. It needs Java 21, which the launcher installs by itself.
+
+Naturalist's own moose, kangaroos, raccoons and skunks now take part too. Alex's Mobs and Faunify have no 1.21.1 version yet.
+
+Hungry animals should put less load on the server, mostly around bases with a lot of chests or crops.
+
+- Looking for food, checking chests and finding hoards all take less work, and hoard checks are spread out over time.
+- Animals give up sooner on food they can't reach, such as crops behind a fence, and look for something else.
+- A crop that has just ripened can take up to 10 seconds longer to be noticed.
+- Wild herds and packs travel more reliably. Before, they often stayed put for minutes.
+- Farm animals no longer keep pushing against a fence to reach a herd in another pen, which also kept sheep from growing their wool back.
+- Predators give up on prey they can't reach after half a minute, and look for other food.
+- A large animal that stops to rest on its way to food in the open no longer goes and breaks a nearby door.
+- Food in a Farmer's Delight cooking pot no longer counts twice toward a hoard.
+- On Fabric, animals also find food in Farmer's Delight cooking pots and on cutting boards, and in other mods' containers that only use Fabric's own item storage.
+- Environmental's yaks eat crops, wheat and hay.
+- Loot in decorated pots is no longer decided before a player gets to it.
+
 ## 1.0.1
 
 No changes to the mod itself. Its page on jahsonga-dev.com now lists it with the other game mods, with download buttons for CurseForge and GitHub.

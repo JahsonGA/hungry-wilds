@@ -53,3 +53,7 @@ To stop all damage to blocks, use `/gamerule mobGriefing false`.
 - Farmer's Delight skillets and stoves aren't raided.
 - On Fabric, containers from some other mods aren't noticed.
 - Not yet tested in large modpacks, or with every mod listed above. If something breaks, please report it with your `latest.log`.
+
+## Support
+
+Hungry Wilds is free. If you enjoy it, you can [support me on Ko-fi](https://ko-fi.com/jahsonga).

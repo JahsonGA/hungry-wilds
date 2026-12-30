@@ -62,7 +62,8 @@ repositories {
         forRepository {
             maven {
                 name = 'ParchmentMC'
-                url = 'https://maven.parchmentmc.org/'
+                // NeoForge's own copy of the same files. The certificate of maven.parchmentmc.org has stopped working before
+                url = 'https://maven.neoforged.net/releases'
             }
         }
         filter { includeGroup('org.parchmentmc.data') }
@@ -102,7 +103,7 @@ processResources {
             repo_url               : repo_url
     ]
     inputs.properties(values)
-    filesMatching(['META-INF/mods.toml', 'pack.mcmeta', 'fabric.mod.json', '*.mixins.json']) {
+    filesMatching(['META-INF/mods.toml', 'META-INF/neoforge.mods.toml', 'pack.mcmeta', 'fabric.mod.json', '*.mixins.json']) {
         expand values
     }
 }

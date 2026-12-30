@@ -22,6 +22,8 @@ jobs:
     # Copies of this repository have no project ID, so they skip this
     if: vars.CURSEFORGE_PROJECT_ID != ''
     runs-on: ubuntu-latest
+    # The key is in an environment: beta and the default branch get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta') && 'dev-tools' || 'dev-tools-review' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
@@ -29,10 +31,29 @@ jobs:
         with:
           ref: metrics
           path: metrics
+      # The scripts live in my private dev-tools repo. A read-only key from my GitHub App fetches them for this run.
+      - name: Check the dev tools key
+        if: vars.DEV_TOOLS_APP_ID == ''
+        run: echo "::error::Set the DEV_TOOLS_APP_ID variable and DEV_TOOLS_KEY secret (new-project.mjs does it)." && exit 1
+      - name: Get the dev tools
+        id: tools
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.DEV_TOOLS_APP_ID }}
+          private-key: ${{ secrets.DEV_TOOLS_KEY }}
+          owner: JahsonGA
+          repositories: dev-tools
+          permission-contents: read
+      - uses: actions/checkout@v7
+        with:
+          repository: JahsonGA/dev-tools
+          ref: v1
+          token: ${{ steps.tools.outputs.token }}
+          path: .dev-tools
       - name: Read the total
         env:
           CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
-        run: node .github/scripts/downloads.mjs metrics/downloads.csv
+        run: node .dev-tools/scripts/minecraft/downloads.mjs metrics/downloads.csv
       - name: Save it
         working-directory: metrics
         run: |

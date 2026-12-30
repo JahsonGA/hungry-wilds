@@ -9,9 +9,6 @@ on:
       tag:
         type: string
         required: true
-    secrets:
-      CURSEFORGE_TOKEN:
-        required: false
   workflow_dispatch:
     inputs:
       tag:
@@ -26,6 +23,8 @@ jobs:
   upload:
     name: CurseForge ${{ matrix.loader }}
     runs-on: ubuntu-latest
+    # The key is in an environment: beta and the default branch get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta') && 'dev-tools' || 'dev-tools-review' }}
     strategy:
       # One job for each file, so a retry only uploads the ones that failed
       fail-fast: false
@@ -38,9 +37,28 @@ jobs:
       CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
     steps:
       - uses: actions/checkout@v7
+      # The scripts live in my private dev-tools repo. A read-only key from my GitHub App fetches them for this run.
+      - name: Check the dev tools key
+        if: vars.DEV_TOOLS_APP_ID == ''
+        run: echo "::error::Set the DEV_TOOLS_APP_ID variable and DEV_TOOLS_KEY secret (new-project.mjs does it)." && exit 1
+      - name: Get the dev tools
+        id: tools
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.DEV_TOOLS_APP_ID }}
+          private-key: ${{ secrets.DEV_TOOLS_KEY }}
+          owner: JahsonGA
+          repositories: dev-tools
+          permission-contents: read
+      - uses: actions/checkout@v7
+        with:
+          repository: JahsonGA/dev-tools
+          ref: v1
+          token: ${{ steps.tools.outputs.token }}
+          path: .dev-tools
       - name: Get the released jar
         run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "*-$LOADER-*.jar" --dir jars
       - name: Upload it
         env:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
-        run: node .github/scripts/curseforge.mjs "$TAG" "$LOADER"
+        run: node .dev-tools/scripts/minecraft/curseforge.mjs "$TAG" "$LOADER"

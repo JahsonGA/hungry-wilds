@@ -1,22 +1,13 @@
 {
   "replace": false,
   "values": [
-    "minecraft:cow",
-    "minecraft:mooshroom",
-    "minecraft:pig",
-    "minecraft:sheep",
-    "minecraft:goat",
-    "minecraft:wolf",
+    "minecraft:rabbit",
+    {
+      "id": "naturalist:boar",
+      "required": false
+    },
     {
       "id": "naturalist:deer",
-      "required": false
-    },
-    {
-      "id": "naturalist:zebra",
-      "required": false
-    },
-    {
-      "id": "naturalist:giraffe",
       "required": false
     },
     {
@@ -28,15 +19,43 @@
       "required": false
     },
     {
-      "id": "naturalist:boar",
+      "id": "naturalist:rhino",
       "required": false
     },
     {
-      "id": "naturalist:lion",
+      "id": "naturalist:hippo",
+      "required": false
+    },
+    {
+      "id": "naturalist:giraffe",
+      "required": false
+    },
+    {
+      "id": "naturalist:zebra",
       "required": false
     },
     {
       "id": "naturalist:capybara",
+      "required": false
+    },
+    {
+      "id": "naturalist:rat",
+      "required": false
+    },
+    {
+      "id": "naturalist:moose",
+      "required": false
+    },
+    {
+      "id": "naturalist:kangaroo",
+      "required": false
+    },
+    {
+      "id": "naturalist:raccoon",
+      "required": false
+    },
+    {
+      "id": "alexsmobs:moose",
       "required": false
     },
     {
@@ -48,15 +67,31 @@
       "required": false
     },
     {
+      "id": "alexsmobs:rhinoceros",
+      "required": false
+    },
+    {
+      "id": "alexsmobs:gorilla",
+      "required": false
+    },
+    {
       "id": "alexsmobs:gazelle",
       "required": false
     },
     {
-      "id": "alexsmobs:emu",
+      "id": "alexsmobs:kangaroo",
       "required": false
     },
     {
-      "id": "alexsmobs:kangaroo",
+      "id": "alexsmobs:raccoon",
+      "required": false
+    },
+    {
+      "id": "alexsmobs:crow",
+      "required": false
+    },
+    {
+      "id": "alexsmobs:capuchin_monkey",
       "required": false
     },
     {
@@ -72,59 +107,11 @@
       "required": false
     },
     {
-      "id": "wildernature:red_wolf",
+      "id": "wildernature:raccoon",
       "required": false
     },
     {
-      "id": "wildernature:minisheep",
-      "required": false
-    },
-    {
-      "id": "meadow:wooly_cow",
-      "required": false
-    },
-    {
-      "id": "meadow:umbra_cow",
-      "required": false
-    },
-    {
-      "id": "meadow:highland_cattle",
-      "required": false
-    },
-    {
-      "id": "meadow:water_buffalo",
-      "required": false
-    },
-    {
-      "id": "meadow:wooly_sheep",
-      "required": false
-    },
-    {
-      "id": "meadow:flecked_sheep",
-      "required": false
-    },
-    {
-      "id": "meadow:fuzzy_sheep",
-      "required": false
-    },
-    {
-      "id": "meadow:horned_sheep",
-      "required": false
-    },
-    {
-      "id": "meadow:inky_sheep",
-      "required": false
-    },
-    {
-      "id": "meadow:long_nosed_sheep",
-      "required": false
-    },
-    {
-      "id": "meadow:patched_sheep",
-      "required": false
-    },
-    {
-      "id": "meadow:rocky_sheep",
+      "id": "wildernature:squirrel",
       "required": false
     },
     {
@@ -144,19 +131,15 @@
       "required": false
     },
     {
-      "id": "cnc:greywolf",
-      "required": false
-    },
-    {
-      "id": "cnc:timber_wolf",
-      "required": false
-    },
-    {
-      "id": "cnc:coyote",
-      "required": false
-    },
-    {
       "id": "cnc:goose",
+      "required": false
+    },
+    {
+      "id": "cnc:marmot",
+      "required": false
+    },
+    {
+      "id": "cnc:mouse",
       "required": false
     },
     {
@@ -168,11 +151,23 @@
       "required": false
     },
     {
+      "id": "environmental:tapir",
+      "required": false
+    },
+    {
       "id": "environmental:yak",
       "required": false
     },
     {
       "id": "environmental:zebra",
+      "required": false
+    },
+    {
+      "id": "faunify:mouse",
+      "required": false
+    },
+    {
+      "id": "faunify:opossum",
       "required": false
     },
     {
@@ -185,6 +180,18 @@
     },
     {
       "id": "wildlife:capybara",
+      "required": false
+    },
+    {
+      "id": "wildlife:badger",
+      "required": false
+    },
+    {
+      "id": "wildlife:porcupine",
+      "required": false
+    },
+    {
+      "id": "wildlife:monkey",
       "required": false
     }
   ]

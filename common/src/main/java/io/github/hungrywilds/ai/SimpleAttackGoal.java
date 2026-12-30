@@ -14,8 +14,8 @@ public class SimpleAttackGoal extends MeleeAttackGoal {
     }
 
     @Override
-    protected void checkAndPerformAttack(LivingEntity target, double distanceSqr) {
-        if (distanceSqr <= getAttackReachSqr(target) && isTimeToAttack()) {
+    protected void checkAndPerformAttack(LivingEntity target) {
+        if (canPerformAttack(target)) {
             resetAttackCooldown();
             mob.swing(InteractionHand.MAIN_HAND);
             target.hurt(mob.damageSources().mobAttack(mob), (float) HungryWilds.config().fallbackDamage);

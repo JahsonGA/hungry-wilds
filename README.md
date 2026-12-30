@@ -1,6 +1,6 @@
 # Hungry Wilds
 
-Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge, NeoForge and Fabric.
+Wild animals get hungry and come looking for food. For Minecraft 1.21.1 on Forge, NeoForge and Fabric.
 
 - **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
 - **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
@@ -18,7 +18,7 @@ Only the server, or the player hosting the world, needs the mod.
 
 ## Install
 
-Download the file for your mod loader from the [releases page](https://github.com/JahsonGA/hungry-wilds/releases) and put it in the `mods` folder. On Fabric, you also need [Fabric API](https://modrinth.com/mod/fabric-api).
+Get it on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/hungry-wilds), or download the file for your mod loader from the [latest release](https://github.com/JahsonGA/hungry-wilds/releases/latest) and put it in the `mods` folder. On Fabric, you also need [Fabric API](https://modrinth.com/mod/fabric-api).
 
 Found a problem? [Report it here](https://github.com/JahsonGA/hungry-wilds/issues/new/choose).
 
@@ -30,21 +30,21 @@ Which animals and blocks take part is set by datapack tags in `data/hungrywilds/
 
 | Tag | Contents |
 | --- | --- |
-| `entity_types/predators` | Attack players and prey |
-| `entity_types/breakers` | Large animals that break things |
-| `entity_types/scavengers` | Small animals that only steal |
-| `entity_types/crop_eaters` | Plant eaters that graze ripe crops |
-| `entity_types/farm_animals` | Livestock that gets hungry too |
-| `entity_types/herds` | Animals that stay together |
-| `entity_types/prey` | Animals that get hunted |
-| `blocks/food_blocks` | Blocks that are food |
-| `blocks/crops` | Extra plants to graze, besides crops that grow like wheat |
-| `blocks/fodder`, `items/fodder` | Hay bales and wheat, which only plant eaters and farm animals eat |
-| `blocks/open_containers` | Containers any animal can take from |
-| `blocks/barriers`, `blocks/doorway_walls` | What large animals smash to get in |
-| `blocks/keeps_contents` | Containers emptied but not broken |
-| `blocks/protected` | Never touched |
-| `items/ignored_food` | Food animals leave alone |
+| `entity_type/predators` | Attack players and prey |
+| `entity_type/breakers` | Large animals that break things |
+| `entity_type/scavengers` | Small animals that only steal |
+| `entity_type/crop_eaters` | Plant eaters that graze ripe crops |
+| `entity_type/farm_animals` | Livestock that gets hungry too |
+| `entity_type/herds` | Animals that stay together |
+| `entity_type/prey` | Animals that get hunted |
+| `block/food_blocks` | Blocks that are food |
+| `block/crops` | Extra plants to graze, besides crops that grow like wheat |
+| `block/fodder`, `item/fodder` | Hay bales and wheat, which only plant eaters and farm animals eat |
+| `block/open_containers` | Containers any animal can take from |
+| `block/barriers`, `block/doorway_walls` | What large animals smash to get in |
+| `block/keeps_contents` | Containers emptied but not broken |
+| `block/protected` | Never touched |
+| `item/ignored_food` | Food animals leave alone |
 
 ## Try it
 
@@ -64,7 +64,7 @@ In a copy of a world, with cheats on. The first command makes a starving bear:
 | `common/src/test` | Quick tests that don't need the game |
 | `common/src/gametest` | Tests that run in a real world, on all three loaders |
 
-You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
+You need Java 21 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 | Command | What it does |
 | --- | --- |
@@ -74,30 +74,36 @@ You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 ## Releases
 
+This branch is for Minecraft 1.21.1. The `beta` and `main` branches are for 1.20.1, and release separately.
+
 | Branch | `mod_version` | Release | File |
 | --- | --- | --- | --- |
-| `beta` | `1.2.3v4` | Pre-release `v1.2.3v4-beta` | `HungryWilds-forge-1.20.1-1.2.3v4-beta.jar` |
-| `main` | `1.2.3` | Full release `v1.2.3` | `HungryWilds-forge-1.20.1-1.2.3.jar` |
+| `beta-1.21.1` | `1.2.3v4` | Pre-release `v1.2.3v4-1.21.1-beta` | `HungryWilds-forge-1.21.1-1.2.3v4-beta.jar` |
+| `main-1.21.1` | `1.2.3` | Full release `v1.2.3-1.21.1` | `HungryWilds-forge-1.21.1-1.2.3.jar` |
 
-1. Work on a branch and open a pull request into `beta`. Write `Fixes #12` in a commit message when it solves an issue.
-2. To release a beta, raise the number after the `v` in `mod_version` in `gradle.properties`, and add what changed to `CHANGELOG.md`. Once that is on `beta` and every test passes on all three loaders, the beta is released.
-3. When the beta is good, change `mod_version` on `beta` to the full version, such as `1.2.3`. That releases nothing yet.
-4. Open a pull request from `beta` into `main` and choose **Create a merge commit**. The tests run again, and then the full release is published.
-5. Start the next version on `beta`, such as `1.2.4v1`.
+1. Work on a branch and open a pull request into `beta-1.21.1`. Write `Fixes #12` in a commit message when it solves an issue.
+2. To release a beta, raise the number after the `v` in `mod_version` in `gradle.properties`, and add what changed to `CHANGELOG.md`. Once that is on `beta-1.21.1` and every test passes on all three loaders, the beta is released.
+3. When the beta is good, change `mod_version` on `beta-1.21.1` to the full version, such as `1.2.3`. That releases nothing yet.
+4. Open a pull request from `beta-1.21.1` into `main-1.21.1` and choose **Create a merge commit**. The tests run again, and then the full release is published.
+5. Start the next version on `beta-1.21.1`, such as `1.2.4v1`.
 
 When a version is fully released, its betas and those of every lower version are marked **[Archived]** on GitHub, with a link to the new version. After `1.0.0`, for example, `0.1.0v6` and `1.0.0v1` are archived, but `1.0.1v1` isn't. The files stay available. CurseForge has no way to do this automatically, so archive the old betas there by hand.
 
-If a test fails on any loader, nothing is released. `main` never takes a beta version: with `1.2.3v4`, the **Version to release** check fails on the pull request, and so does the build on `main`. A release also stops if a file name, or the version inside a jar, is anything but `1.2.3`.
+If a test fails on any loader, nothing is released. `main-1.21.1` never takes a beta version: with `1.2.3v4`, the **Version to release** check fails on the pull request, and so does the build on `main-1.21.1`. A release also stops if a file name, or the version inside a jar, is anything but `1.2.3`.
 
 Each release page has the three jars, the changes, the issues solved and reported since the last release, and links. Add your CurseForge, Modrinth, wiki and Discord pages in `gradle.properties`.
 
-The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-1.20.1`, and a build script uses `hungrywilds:forge-1.20.1:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the **Packages** job fails, choose **Re-run failed jobs** on that run.
+The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-1.21.1`, and a build script uses `hungrywilds:forge-1.21.1:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the **Packages** job fails, choose **Re-run failed jobs** on that run.
 
 Each release is also uploaded to CurseForge, with its changes as the changelog. [Set it up once](curseforge/README.md#automatic-uploads); until then, that step is skipped.
 
 The **Downloads** workflow saves the total CurseForge downloads every hour, in [`downloads.csv` on the `metrics` branch](https://github.com/JahsonGA/hungry-wilds/blob/metrics/downloads.csv).
 
-To see a release page before publishing it, run `node .github/scripts/release.mjs preview beta`. It needs Node.js and the [GitHub CLI](https://cli.github.com).
+The release, CurseForge and downloads logic lives in my private dev-tools repo. The workflows here fetch it while they run.
+
+## Support
+
+Hungry Wilds is free. If you enjoy it, you can [support me on Ko-fi](https://ko-fi.com/jahsonga).
 
 ## License
 
