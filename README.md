@@ -97,7 +97,7 @@ Each release is also uploaded to CurseForge, with its changes as the changelog. 
 
 The **Downloads** workflow saves the total CurseForge downloads every hour, in [`downloads.csv` on the `metrics` branch](https://github.com/JahsonGA/hungry-wilds/blob/metrics/downloads.csv).
 
-To see a release page before publishing it, run `node .github/scripts/release.mjs preview beta`. It needs Node.js and the [GitHub CLI](https://cli.github.com).
+The release, CurseForge and downloads logic lives in my private dev-tools repo. The workflows here fetch it while they run.
 
 ## License
 
