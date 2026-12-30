@@ -5,6 +5,7 @@ import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.mixin.LootTableAccessor;
 import io.github.hungrywilds.platform.Platform;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
@@ -41,7 +42,7 @@ public final class Foods {
     // ---- Items ----
 
     public static boolean isFood(ItemStack stack) {
-        return !stack.isEmpty() && stack.isEdible() && !stack.is(HungryTags.IGNORED_FOOD);
+        return !stack.isEmpty() && stack.has(DataComponents.FOOD) && !stack.is(HungryTags.IGNORED_FOOD);
     }
 
     /** The same for one kind of animal. Plant eaters also want fodder, which isn't food for players. */
@@ -51,14 +52,14 @@ public final class Foods {
 
     /** How much one of this item lowers an animal's hunger. */
     public static double value(ItemStack stack) {
-        if (!stack.isEdible() && stack.is(HungryTags.FODDER)) {
+        if (!stack.has(DataComponents.FOOD) && stack.is(HungryTags.FODDER)) {
             // A hay bale is nine wheat, so it fills an animal like any other whole block of food
             int fodder = stack.getItem() instanceof BlockItem ? WHOLE_BLOCK_NUTRITION : CROP_NUTRITION;
             return fodder * HungryWilds.config().hungerPerNutrition;
         }
-        FoodProperties food = stack.getItem().getFoodProperties();
+        FoodProperties food = stack.get(DataComponents.FOOD);
         // Some mods work their nutrition out later, so anything edible counts for at least one point
-        int nutrition = food == null ? 1 : Math.max(1, food.getNutrition());
+        int nutrition = food == null ? 1 : Math.max(1, food.nutrition());
         return nutrition * HungryWilds.config().hungerPerNutrition;
     }
 

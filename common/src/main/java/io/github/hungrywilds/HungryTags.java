@@ -59,6 +59,6 @@ public final class HungryTags {
     }
 
     private static ResourceLocation id(String path) {
-        return new ResourceLocation(HungryWilds.MOD_ID, path);
+        return ResourceLocation.fromNamespaceAndPath(HungryWilds.MOD_ID, path);
     }
 }
