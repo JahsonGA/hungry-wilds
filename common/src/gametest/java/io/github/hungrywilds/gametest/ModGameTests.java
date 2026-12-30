@@ -15,7 +15,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -76,8 +76,8 @@ public final class ModGameTests {
      * test_instance, which says how many ticks it may take, and test_environment. Tests with the same environment run at
      * the same time, so one of its own keeps each test away from the mobs and blocks of the others.
      */
-    public static Map<Identifier, Consumer<GameTestHelper>> all() {
-        Map<Identifier, Consumer<GameTestHelper>> tests = new LinkedHashMap<>();
+    public static Map<ResourceLocation, Consumer<GameTestHelper>> all() {
+        Map<ResourceLocation, Consumer<GameTestHelper>> tests = new LinkedHashMap<>();
         add(tests, "bear_breaks_chest", ModGameTests::bearBreaksChest);
         add(tests, "bear_smashes_door_on_west", helper -> bearSmashesDoor(helper, true));
         add(tests, "bear_smashes_door_on_east", helper -> bearSmashesDoor(helper, false));
@@ -706,13 +706,13 @@ public final class ModGameTests {
 
     /** A test without its file in test_instance would be left out, and nobody would notice. */
     private static void assertNoneMissing(GameTestHelper helper) {
-        TreeSet<Identifier> missing = new TreeSet<>(all().keySet());
+        TreeSet<ResourceLocation> missing = new TreeSet<>(all().keySet());
         missing.removeAll(helper.getLevel().registryAccess().lookupOrThrow(Registries.TEST_INSTANCE).keySet());
         helper.assertTrue(missing.isEmpty(), "No file in test_instance for " + missing);
     }
 
-    private static void add(Map<Identifier, Consumer<GameTestHelper>> tests, String name,
+    private static void add(Map<ResourceLocation, Consumer<GameTestHelper>> tests, String name,
                             Consumer<GameTestHelper> test) {
-        tests.put(Identifier.fromNamespaceAndPath(HungryWilds.MOD_ID, name), test);
+        tests.put(ResourceLocation.fromNamespaceAndPath(HungryWilds.MOD_ID, name), test);
     }
 }
