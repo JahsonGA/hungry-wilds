@@ -4,6 +4,7 @@ import io.github.hungrywilds.platform.Platform;
 import io.github.hungrywilds.world.FoodStore;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
@@ -54,7 +55,7 @@ public class ForgePlatform implements Platform {
 
     @Override
     public boolean mayGrief(Mob mob) {
-        return ForgeEventFactory.getMobGriefingEvent(mob.level(), mob);
+        return mob.level() instanceof ServerLevel level && ForgeEventFactory.getMobGriefingEvent(level, mob);
     }
 
     @Override
