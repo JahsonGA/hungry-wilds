@@ -2,11 +2,11 @@ package io.github.hungrywilds.world;
 
 import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
-import io.github.hungrywilds.mixin.LootTableAccessor;
 import io.github.hungrywilds.platform.Platform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
@@ -79,7 +79,7 @@ public final class Foods {
      * ignore those. This runs for every container near a hungry animal, so it only looks at that one value.
      */
     private static boolean isUnopenedLoot(BlockEntity blockEntity) {
-        return blockEntity instanceof LootTableAccessor container && container.hungrywilds$getLootTable() != null;
+        return blockEntity instanceof RandomizableContainer container && container.getLootTable() != null;
     }
 
     public static boolean hasFood(BlockEntity blockEntity, boolean plantEater) {
@@ -101,16 +101,20 @@ public final class Foods {
         if (isUnopenedLoot(blockEntity)) {
             return 0;
         }
-        int count = 0;
+        // Some blocks open up differently on each side, and a Farmer's Delight cooking pot shows all of its food on
+        // every one of them. Adding those up would count the same food twice, so go by the fullest
+        int most = 0;
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
+            int count = 0;
             for (int slot = 0; slot < store.size(); slot++) {
                 ItemStack stack = store.peek(slot);
                 if (isFood(stack)) {
                     count += stack.getCount();
                 }
             }
+            most = Math.max(most, count);
         }
-        return count;
+        return most;
     }
 
     /** Whether breaking the block would leave its contents inside the item, out of the animal's reach. */

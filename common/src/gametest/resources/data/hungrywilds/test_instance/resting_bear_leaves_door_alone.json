@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:resting_bear_leaves_door_alone",
+  "environment": "hungrywilds:resting_bear_leaves_door_alone",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1700
+}

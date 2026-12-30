@@ -4,7 +4,6 @@
   "package": "io.github.hungrywilds.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "LootTableAccessor",
     "MobMixin",
     "ServerLevelMixin"
   ],

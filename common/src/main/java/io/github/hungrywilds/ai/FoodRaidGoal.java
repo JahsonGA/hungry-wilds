@@ -316,7 +316,8 @@ public class FoodRaidGoal extends Goal {
         // Forge and NeoForge fix), and the big animals in Alex's Mobs by several. That can leave the food just out of
         // reach, so walk the rest straight towards it. The bigger the animal, the longer that last stretch is
         Vec3 goal = Vec3.atBottomCenterOf(destination);
-        if (mob.getNavigation().isDone() && mob.position().closerThan(goal, mob.getBbWidth() * 2.0 + 2.0)) {
+        double lastStretch = mob.getBbWidth() * 2.0 + 2.0;
+        if (mob.getNavigation().isDone() && mob.position().closerThan(goal, lastStretch)) {
             mob.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, SPEED);
         }
         // Moving less than half a block in three seconds means something is in the way
@@ -330,6 +331,11 @@ public class FoodRaidGoal extends Goal {
                 } else {
                     abandonUnreachable();
                 }
+            } else if (barrier == null && wayIsClear && !mob.position().closerThan(goal, lastStretch)) {
+                // It only stopped on the way, maybe to rest, so there is no reason to go and smash a door. Close to
+                // the food it can still be a wall: for a wide animal a path counts as clear from the other side of one
+                lastTry = true;
+                resetProgress();
             } else {
                 findAnotherWay();
             }
