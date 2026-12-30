@@ -6,11 +6,14 @@ name: Release
 #
 # After a full release, the betas of that version and lower are marked as archived on GitHub.
 #
+# beta-1.21.1 and main-1.21.1 do the same for another Minecraft version, with tags such as vX.Y.Z-1.21.1.
+# Those branches set release_line in gradle.properties.
+#
 # The version comes from mod_version in gradle.properties. Nothing is released if a test fails on any loader,
 # or if that version is already out. The release logic is in dev-tools: scripts/minecraft/release.mjs.
 on:
   push:
-    branches: [beta, main]
+    branches: [beta, main, 'beta-*', 'main-*']
 
 permissions:
   contents: read
@@ -24,7 +27,7 @@ jobs:
   test:
     uses: ./.github/workflows/test.yml
     with:
-      channel: ${{ github.ref_name == 'beta' && 'beta' || 'stable' }}
+      channel: ${{ startsWith(github.ref_name, 'beta') && 'beta' || 'stable' }}
 
   release:
     name: Release
@@ -32,8 +35,8 @@ jobs:
     # The template itself is tested but never released
     if: ${{ !github.event.repository.is_template && !endsWith(github.event.repository.name, '-template') }}
     runs-on: ubuntu-latest
-    # The key is in an environment: beta and the default branch get it straight away, anything else waits for my approval
-    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta') && 'dev-tools' || 'dev-tools-review' }}
+    # The key is in an environment: beta, main and their version lines (beta-*, main-*) get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta' || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'main-')) && 'dev-tools' || 'dev-tools-review' }}
     permissions:
       contents: write
       issues: read
@@ -41,7 +44,7 @@ jobs:
       release: ${{ steps.plan.outputs.release }}
       tag: ${{ steps.plan.outputs.tag }}
     env:
-      CHANNEL: ${{ github.ref_name == 'beta' && 'beta' || 'stable' }}
+      CHANNEL: ${{ startsWith(github.ref_name, 'beta') && 'beta' || 'stable' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -94,10 +97,10 @@ jobs:
   archive:
     name: Archive old betas
     needs: release
-    if: github.ref_name == 'main' && needs.release.outputs.release == 'true'
+    if: startsWith(github.ref_name, 'main') && needs.release.outputs.release == 'true'
     runs-on: ubuntu-latest
-    # The key is in an environment: beta and the default branch get it straight away, anything else waits for my approval
-    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta') && 'dev-tools' || 'dev-tools-review' }}
+    # The key is in an environment: beta, main and their version lines (beta-*, main-*) get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta' || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'main-')) && 'dev-tools' || 'dev-tools-review' }}
     permissions:
       contents: write
     env:
@@ -132,13 +135,13 @@ jobs:
     needs: release
     if: needs.release.outputs.release == 'true'
     runs-on: ubuntu-latest
-    # The key is in an environment: beta and the default branch get it straight away, anything else waits for my approval
-    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta') && 'dev-tools' || 'dev-tools-review' }}
+    # The key is in an environment: beta, main and their version lines (beta-*, main-*) get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta' || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'main-')) && 'dev-tools' || 'dev-tools-review' }}
     permissions:
       contents: read
       packages: write
     env:
-      CHANNEL: ${{ github.ref_name == 'beta' && 'beta' || 'stable' }}
+      CHANNEL: ${{ startsWith(github.ref_name, 'beta') && 'beta' || 'stable' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
