@@ -3,31 +3,29 @@ plugins {
     id 'net.minecraftforge.gradle'
 }
 
-minecraft {
-    mappings channel: 'official', version: minecraft_version
-    reobf = false // Since 1.20.6, Forge uses Minecraft's own names in the game too, so the jar needs no converting
-    copyIdeResources = true
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+}
 
+minecraft {
     runs {
         configureEach {
             // The mixins are named in the jar's manifest, which isn't there when running from the source
-            args '-mixin.config', "${mod_id}.mixins.json"
-            mods {
-                "${mod_id}" {
-                    source sourceSets.main
-                }
-            }
+            args "--mixin.config=${mod_id}.mixins.json"
         }
-        client {
-            workingDirectory file('run')
+        register('client') {
+            workingDir = layout.projectDirectory.dir('run')
         }
-        server {
-            workingDirectory file('run')
+        register('server') {
+            workingDir = layout.projectDirectory.dir('run')
         }
         // Starts a server without a window, runs every game test and stops. Fails if a test fails
-        gameTestServer {
-            workingDirectory file('build/gametest')
-            property 'forge.enabledGameTestNamespaces', mod_id
+        register('gameTestServer') {
+            workingDir = layout.projectDirectory.dir('build/gametest')
+            jvmArgs '-Xmx1500m'
+            args '--tests', gameTests
         }
     }
 }
@@ -38,17 +36,9 @@ tasks.register('runGameTest') {
 }
 
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    implementation('net.sf.jopt-simple:jopt-simple:5.0.4') { version { strictly '5.0.4' } } // Forge breaks with newer ones
+    implementation minecraft.dependency("net.minecraftforge:forge:${minecraft_version}-${forge_version}")
 }
 
 jar {
     manifest.attributes(['MixinConfigs': "${mod_id}.mixins.json"])
-}
-
-// Forge only finds a mod run from the source if its classes and resources are in one folder
-sourceSets.each {
-    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
-    it.output.resourcesDir = dir
-    it.java.destinationDirectory = dir
 }

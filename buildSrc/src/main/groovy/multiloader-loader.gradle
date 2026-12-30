@@ -30,21 +30,14 @@ if (withGameTests) {
     }
 }
 
-// Start every test run in a new, flat and empty world. Forge and NeoForge would otherwise use a normal random world,
-// with the tests deep underground, where water or lava from a cave can flood them. They would then fail at random
+// Start every test run without the world of the last one. The game makes a new flat world for the tests by itself
 tasks.matching { it.name in ['runGameTest', 'runGameTestServer'] }.configureEach {
     doFirst {
         def folder = file('build/gametest')
         delete new File(folder, 'world')
         folder.mkdirs()
-        new File(folder, 'server.properties').text = '''\
-            level-name=world
-            level-seed=1
-            level-type=minecraft\\:flat
-            generate-structures=false
-            spawn-animals=false
-            spawn-monsters=false
-            spawn-npcs=false
-            '''.stripIndent()
     }
 }
+
+// Which tests runGameTest runs. Pass -PgameTests=hungrywilds:some_name to repeat a single one
+ext.gameTests = findProperty('gameTests') ?: "${mod_id}:*".toString()

@@ -5,10 +5,6 @@ plugins {
 
 neoForge {
     version = neoforge_version
-    parchment {
-        minecraftVersion = parchment_minecraft
-        mappingsVersion = parchment_version
-    }
     runs {
         client {
             client()
@@ -20,7 +16,8 @@ neoForge {
         gameTest {
             type = 'gameTestServer'
             gameDirectory = file('build/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+            jvmArgument '-Xmx1500m'
+            programArguments.addAll '--tests', gameTests
         }
     }
     mods {

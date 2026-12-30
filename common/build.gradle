@@ -6,15 +6,11 @@ plugins {
 
 neoForge {
     neoFormVersion = neo_form_version
-    parchment {
-        minecraftVersion = parchment_minecraft
-        mappingsVersion = parchment_version
-    }
     addModdingDependenciesTo(sourceSets.test) // So that unit tests can use Minecraft classes too
 }
 
 dependencies {
-    compileOnly 'org.spongepowered:mixin:0.8.5'
+    compileOnly 'org.spongepowered:mixin:0.8.7'
 
     testImplementation 'com.google.code.gson:gson:2.10' // The settings file is read with it
     testImplementation platform('org.junit:junit-bom:5.10.2')
