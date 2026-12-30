@@ -62,7 +62,8 @@ repositories {
         forRepository {
             maven {
                 name = 'ParchmentMC'
-                url = 'https://maven.parchmentmc.org/'
+                // NeoForge's own copy of the same files. The certificate of maven.parchmentmc.org has stopped working before
+                url = 'https://maven.neoforged.net/releases'
             }
         }
         filter { includeGroup('org.parchmentmc.data') }
