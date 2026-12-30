@@ -8,14 +8,13 @@ import io.github.hungrywilds.ai.HungryMob;
 import io.github.hungrywilds.ai.HuntGoal;
 import io.github.hungrywilds.ai.SimpleAttackGoal;
 import io.github.hungrywilds.world.Seasons;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -105,17 +104,17 @@ public abstract class MobMixin implements HungryMob {
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    private void hungrywilds$save(ValueOutput output, CallbackInfo ci) {
+    private void hungrywilds$save(CompoundTag tag, CallbackInfo ci) {
         if (this.hungrywilds$active) {
-            output.putFloat(HUNGRYWILDS$TAG, this.hungrywilds$hunger);
+            tag.putFloat(HUNGRYWILDS$TAG, this.hungrywilds$hunger);
         }
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    private void hungrywilds$load(ValueInput input, CallbackInfo ci) {
+    private void hungrywilds$load(CompoundTag tag, CallbackInfo ci) {
         if (this.hungrywilds$active) {
             // An animal from before the mod was added has nothing saved, and keeps the hunger it started with
-            hungrywilds$setHunger(input.getFloatOr(HUNGRYWILDS$TAG, this.hungrywilds$hunger));
+            hungrywilds$setHunger(tag.getFloatOr(HUNGRYWILDS$TAG, this.hungrywilds$hunger));
         }
     }
 }

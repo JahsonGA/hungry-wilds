@@ -20,7 +20,6 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -433,7 +432,7 @@ public class FoodRaidGoal extends Goal {
     private boolean crack(BlockPos pos) {
         int needed = Math.max(1, (int) (HungryWilds.config().breakSeconds * 20.0));
         if (workTicks % 15 == 0) {
-            mob.swingForAttack(InteractionHand.MAIN_HAND);
+            mob.swing(InteractionHand.MAIN_HAND);
             level().playSound(null, pos, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.8F, 0.8F);
         }
         workTicks++;
@@ -475,13 +474,13 @@ public class FoodRaidGoal extends Goal {
         HungryMob.feed(mob, Foods.value(food));
         munch();
         Vec3 mouth = mob.getEyePosition();
-        level().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(food)),
+        level().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, food),
                 mouth.x, mouth.y, mouth.z, 6, 0.2, 0.1, 0.2, 0.05);
     }
 
     private void munch() {
         failures = 0; // There is food to be had here after all
-        level().playSound(null, mob.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.8F, 0.8F);
+        level().playSound(null, mob.blockPosition(), SoundEvents.GENERIC_EAT.value(), SoundSource.NEUTRAL, 0.8F, 0.8F);
     }
 
     private void workOnBlock(BlockPos pos) {

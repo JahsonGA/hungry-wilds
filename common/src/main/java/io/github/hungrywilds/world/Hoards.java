@@ -13,7 +13,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.Weighted;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -21,11 +20,11 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
@@ -69,12 +68,12 @@ public final class Hoards {
     public static void tick(ServerLevel level) {
         HoardScan scan = HungryLevel.memory(level).hoardScan;
         // Each dimension has its own moment in the minute, so that they don't all start on the same tick
-        int moment = Math.floorMod(level.dimension().identifier().hashCode(), CHECK_TICKS);
+        int moment = Math.floorMod(level.dimension().location().hashCode(), CHECK_TICKS);
         if (!scan.isRunning() && level.getGameTime() % CHECK_TICKS != moment) {
             return;
         }
         if (!HungryWilds.config().hoardsDrawAnimals || level.players().isEmpty()
-                || !level.getGameRules().get(GameRules.MOB_GRIEFING)) {
+                || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
             scan.cancel();
             return;
         }
@@ -92,7 +91,7 @@ public final class Hoards {
             int nearby = draw(level, hoard.pos());
             double chance = HungryWilds.config().hoardChance(hoard.food(), Seasons.isWinter(level));
             if (nearby < HungryWilds.config().hoardMaxAnimals && level.getRandom().nextDouble() < chance
-                    && level.getGameRules().get(GameRules.SPAWN_MOBS)) {
+                    && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
                 EntityType<?> type = pickAnimal(level, hoard.pos(), level.getRandom());
                 if (type != null) {
                     int room = Mth.ceil(HungryWilds.config().hoardMaxAnimals - nearby);
@@ -117,7 +116,7 @@ public final class Hoards {
     /** Hoards around one spot, all in one go. */
     public static List<Hoard> find(ServerLevel level, BlockPos center) {
         LongSet positions = new LongOpenHashSet();
-        HoardScan.addAround(positions, ChunkPos.containing(center), CHUNK_RADIUS);
+        HoardScan.addAround(positions, new ChunkPos(center), CHUNK_RADIUS);
         List<Store> stores = new ArrayList<>();
         for (long position : positions) {
             // Only chunks that are already loaded
@@ -218,7 +217,7 @@ public final class Hoards {
     /** Lets every large wild animal nearby smell the hoard. Returns how many there are. */
     public static int draw(ServerLevel level, BlockPos hoard) {
         List<Mob> animals = level.getEntitiesOfClass(Mob.class, new AABB(hoard).inflate(DRAW_RADIUS),
-                mob -> mob.is(HungryTags.BREAKERS) && HungryMob.isWild(mob));
+                mob -> mob.getType().is(HungryTags.BREAKERS) && HungryMob.isWild(mob));
         for (Mob mob : animals) {
             // Until a little after the next check, so the scent doesn't come and go
             HungryMob.drawToHoard(mob, CHECK_TICKS + 200);
@@ -229,14 +228,14 @@ public final class Hoards {
     /** Picks a large animal that lives in this biome anyway, or null if there is none. No elephants in the snow. */
     private static EntityType<?> pickAnimal(ServerLevel level, BlockPos pos, RandomSource random) {
         // Includes what other mods add to the biome
-        MobSpawnSettings spawns = level.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos);
+        MobSpawnSettings spawns = level.getBiome(pos).value().getMobSettings();
         List<Weighted<MobSpawnSettings.SpawnerData>> choices = new ArrayList<>();
         int total = 0;
         for (MobCategory category : MobCategory.values()) {
             if (category == MobCategory.MONSTER) {
                 continue;
             }
-            for (Weighted<MobSpawnSettings.SpawnerData> choice : spawns.getMobsToSpawn(category).unwrap()) {
+            for (Weighted<MobSpawnSettings.SpawnerData> choice : spawns.getMobs(category).unwrap()) {
                 if (HungryTags.is(choice.value().type(), HungryTags.BREAKERS)) {
                     choices.add(choice);
                     total += choice.weight();
