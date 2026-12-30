@@ -7,9 +7,9 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 26.4.1. It needs Java 25, which the launcher installs by itself.
+First version for Minecraft 26.3. It needs Java 25, which the launcher installs by itself.
 
-Few animal mods support 26.4.1 yet, so for now it is mostly the vanilla animals that take part.
+Naturalist's animals take part on Fabric and NeoForge. Most other animal mods have no 26.3 version yet.
 
 Hungry animals should put less load on the server, mostly around bases with a lot of chests or crops.
 

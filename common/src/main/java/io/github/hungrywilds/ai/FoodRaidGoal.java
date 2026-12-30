@@ -481,7 +481,7 @@ public class FoodRaidGoal extends Goal {
 
     private void munch() {
         failures = 0; // There is food to be had here after all
-        level().playSound(null, mob.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.8F, 0.8F);
+        level().playSound(null, mob.blockPosition(), SoundEvents.GENERIC_EAT.value(), SoundSource.NEUTRAL, 0.8F, 0.8F);
     }
 
     private void workOnBlock(BlockPos pos) {
