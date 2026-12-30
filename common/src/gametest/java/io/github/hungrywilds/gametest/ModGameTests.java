@@ -329,7 +329,7 @@ public final class ModGameTests {
         BlockPos hoard = hoards.get(0).pos();
         Mob bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.getRandom());
         // The areas of other tests are close by. In a pen or on a roof there, the bear would have no way out
-        int ground = helper.absolutePos(BlockPos.ZERO).getY() - 1; // Test areas are one block above the ground
+        int ground = helper.absolutePos(BlockPos.ZERO).getY() - 2; // Test areas are two blocks above the ground
         for (int i = 0; i < 50 && (bear == null || bear.getBlockY() != ground); i++) {
             if (bear != null) {
                 bear.discard();
