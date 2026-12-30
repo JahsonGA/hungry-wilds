@@ -2,7 +2,7 @@ package io.github.hungrywilds;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -64,7 +64,7 @@ public final class HungryTags {
         return TagKey.create(Registries.BLOCK, id(path));
     }
 
-    private static Identifier id(String path) {
-        return Identifier.fromNamespaceAndPath(HungryWilds.MOD_ID, path);
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(HungryWilds.MOD_ID, path);
     }
 }
