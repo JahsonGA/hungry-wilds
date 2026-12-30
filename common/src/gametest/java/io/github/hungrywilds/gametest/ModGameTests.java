@@ -182,7 +182,7 @@ public final class ModGameTests {
         chest(helper, chest, 16);
         hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 12));
         helper.succeedWhen(() -> {
-            helper.assertTrue(pig.isAlive(), "The bear got to the pig");
+            check(helper, pig.isAlive(), "The bear got to the pig");
             helper.assertBlockNotPresent(Blocks.CHEST, chest);
         });
     }
@@ -327,7 +327,7 @@ public final class ModGameTests {
         steps(helper);
         ServerLevel level = helper.getLevel();
         List<Hoards.Hoard> hoards = Hoards.find(level, helper.absolutePos(MIDDLE));
-        helper.assertTrue(hoards.size() == 1 && hoards.get(0).food() == 128, "Found " + hoards);
+        check(helper, hoards.size() == 1 && hoards.get(0).food() == 128, "Found " + hoards);
         BlockPos hoard = hoards.get(0).pos();
         Mob bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.getRandom());
         // The areas of other tests are close by. In a pen or on a roof there, the bear would have no way out
@@ -338,13 +338,13 @@ public final class ModGameTests {
             }
             bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.getRandom());
         }
-        helper.assertTrue(bear != null && bear.getBlockY() == ground, "No bear came");
+        check(helper, bear != null && bear.getBlockY() == ground, "No bear came");
         Mob visitor = bear;
         double distance = Math.sqrt(bear.distanceToSqr(Vec3.atCenterOf(hoard)));
-        helper.assertTrue(distance > 24, "The bear appeared only " + distance + " blocks away");
-        helper.assertTrue(Hoards.draw(level, hoard) == 1, "The bear isn't counted as near the hoard");
+        check(helper, distance > 24, "The bear appeared only " + distance + " blocks away");
+        check(helper, Hoards.draw(level, hoard) == 1, "The bear isn't counted as near the hoard");
         helper.succeedWhen(() -> {
-            helper.assertTrue(!helper.getBlockState(MIDDLE).is(Blocks.CHEST)
+            check(helper, !helper.getBlockState(MIDDLE).is(Blocks.CHEST)
                     || !helper.getBlockState(MIDDLE.east(3)).is(Blocks.CHEST), "Both chests are still there, bear at "
                     + helper.relativePos(visitor.blockPosition()) + ", hunger " + HungryMob.hunger(visitor));
             assertAte(helper, visitor);
@@ -355,7 +355,7 @@ public final class ModGameTests {
         prepare(helper);
         chest(helper, MIDDLE, 64);
         List<Hoards.Hoard> hoards = Hoards.find(helper.getLevel(), helper.absolutePos(MIDDLE));
-        helper.assertTrue(hoards.isEmpty(), "One stack of bread counted as a hoard: " + hoards);
+        check(helper, hoards.isEmpty(), "One stack of bread counted as a hoard: " + hoards);
         helper.succeed();
     }
 
@@ -368,8 +368,8 @@ public final class ModGameTests {
         helper.setBlock(MIDDLE, Blocks.DECORATED_POT);
         DecoratedPotBlockEntity pot = (DecoratedPotBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(MIDDLE));
         pot.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 1L);
-        helper.assertTrue(Foods.countFood(pot) == 0 && !Foods.hasFood(pot, true), "It counted food in an unopened pot");
-        helper.assertTrue(pot.getLootTable() != null, "The pot's loot was decided early");
+        check(helper, Foods.countFood(pot) == 0 && !Foods.hasFood(pot, true), "It counted food in an unopened pot");
+        check(helper, pot.getLootTable() != null, "The pot's loot was decided early");
         helper.succeed();
     }
 
@@ -382,7 +382,7 @@ public final class ModGameTests {
         hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 4));
         helper.runAfterDelay(600, () -> {
             helper.assertBlockPresent(Blocks.CHEST, MIDDLE);
-            helper.assertTrue(chest.saveWithoutMetadata(helper.getLevel().registryAccess()).contains("LootTable"), "Something looked inside the chest");
+            check(helper, chest.saveWithoutMetadata(helper.getLevel().registryAccess()).contains("LootTable"), "Something looked inside the chest");
             helper.succeed();
         });
     }
@@ -431,8 +431,8 @@ public final class ModGameTests {
             checks[0]++;
         });
         helper.runAfterDelay(800, () -> {
-            helper.assertTrue(checks[1] > 0, "It never tried to follow");
-            helper.assertTrue(checks[1] * 3 < checks[0], "It tried to follow " + checks[1] + " times out of " + checks[0]);
+            check(helper, checks[1] > 0, "It never tried to follow");
+            check(helper, checks[1] * 3 < checks[0], "It tried to follow " + checks[1] + " times out of " + checks[0]);
             helper.succeed();
         });
     }
@@ -453,7 +453,7 @@ public final class ModGameTests {
             for (Mob wolf : pack) {
                 ((HungryMob) wolf).hungrywilds$setHunger(0); // So that it isn't looking for food that moves them
             }
-            helper.assertTrue(!pack.get(0).position().closerThan(start, 15), "The leader is still where it started");
+            check(helper, !pack.get(0).position().closerThan(start, 15), "The leader is still where it started");
             assertTogether(helper, pack, 11);
         });
     }
@@ -463,19 +463,19 @@ public final class ModGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos hoard = helper.absolutePos(MIDDLE);
         List<Mob> wolves = Hoards.spawnGroupNear(level, hoard, EntityType.WOLF, 3, level.getRandom());
-        helper.assertTrue(wolves.size() == 2 || wolves.size() == 3, wolves.size() + " wolves came");
+        check(helper, wolves.size() == 2 || wolves.size() == 3, wolves.size() + " wolves came");
         assertTogether(helper, wolves, 8);
         int one = Hoards.spawnGroupNear(level, hoard, EntityType.WOLF, 1, level.getRandom()).size();
-        helper.assertTrue(one == 1, "Room for one, but " + one + " came");
+        check(helper, one == 1, "Room for one, but " + one + " came");
         int bears = Hoards.spawnGroupNear(level, hoard, EntityType.POLAR_BEAR, 3, level.getRandom()).size();
-        helper.assertTrue(bears == 1, "Bears live alone, but " + bears + " came");
+        check(helper, bears == 1, "Bears live alone, but " + bears + " came");
         helper.succeed();
     }
 
     private static void assertTogether(GameTestHelper helper, List<Mob> herd, double distance) {
         for (Mob mob : herd) {
             double away = mob.distanceTo(herd.get(0));
-            helper.assertTrue(away <= distance, "One is " + away + " blocks from the leader");
+            check(helper, away <= distance, "One is " + away + " blocks from the leader");
         }
     }
 
@@ -486,8 +486,8 @@ public final class ModGameTests {
         Mob wolf = hungry(helper, EntityType.WOLF, new BlockPos(5, 2, 5));
         Mob pig = helper.spawn(EntityType.PIG, MIDDLE);
         helper.succeedWhen(() -> {
-            helper.assertTrue(pig.isDeadOrDying(), "The pig is still alive");
-            helper.assertTrue(HungryMob.hunger(wolf) < 60, "The kill didn't feed the wolf");
+            check(helper, pig.isDeadOrDying(), "The pig is still alive");
+            check(helper, HungryMob.hunger(wolf) < 60, "The kill didn't feed the wolf");
         });
     }
 
@@ -496,7 +496,7 @@ public final class ModGameTests {
         ServerPlayer player = player(helper, MIDDLE);
         hungry(helper, EntityType.WOLF, new BlockPos(6, 2, 12));
         helper.succeedWhen(() -> {
-            helper.assertTrue(player.getHealth() < player.getMaxHealth(), "The player wasn't hurt");
+            check(helper, player.getHealth() < player.getMaxHealth(), "The player wasn't hurt");
             // Otherwise the player would stay in the world and draw animals away in later tests
             helper.getLevel().removePlayerImmediately(player, Entity.RemovalReason.DISCARDED);
         });
@@ -522,7 +522,7 @@ public final class ModGameTests {
         ((HungryMob) pig).hungrywilds$setHunger(0); // Or the pig might eat the bread itself
         helper.spawnItem(Items.BREAD, 8, 2, 8);
         helper.runAfterDelay(800, () -> {
-            helper.assertTrue(pig.isAlive(), "A pet killed the pig");
+            check(helper, pig.isAlive(), "A pet killed the pig");
             helper.assertItemEntityPresent(Items.BREAD, new BlockPos(8, 2, 8), 3);
             helper.succeed();
         });
@@ -540,7 +540,7 @@ public final class ModGameTests {
         bear.saveWithoutId(saved);
         loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(),
                 saved.buildResult()));
-        helper.assertTrue(HungryMob.hunger(loaded) == 73, "Hunger was " + HungryMob.hunger(loaded) + " after loading");
+        check(helper, HungryMob.hunger(loaded) == 73, "Hunger was " + HungryMob.hunger(loaded) + " after loading");
         helper.succeed();
     }
 
@@ -590,7 +590,7 @@ public final class ModGameTests {
                         // pause, all the ticks a test may take could be over before the land is there
                         Uninterruptibles.sleepUninterruptibly(20, TimeUnit.MILLISECONDS);
                     }
-                    helper.assertTrue(loaded, "The land around isn't loaded");
+                    check(helper, loaded, "The land around isn't loaded");
                 })
                 .thenExecute(() -> {
                     growGrass(helper, chunks);
@@ -700,15 +700,20 @@ public final class ModGameTests {
         return player;
     }
 
+    /** Fails the test with a message if something isn't so. */
+    private static void check(GameTestHelper helper, boolean isSo, String message) {
+        helper.assertTrue(isSo, Component.literal(message));
+    }
+
     private static void assertAte(GameTestHelper helper, Mob mob) {
-        helper.assertTrue(HungryMob.hunger(mob) < 90, "It didn't eat, hunger is " + HungryMob.hunger(mob));
+        check(helper, HungryMob.hunger(mob) < 90, "It didn't eat, hunger is " + HungryMob.hunger(mob));
     }
 
     /** A test without its file in test_instance would be left out, and nobody would notice. */
     private static void assertNoneMissing(GameTestHelper helper) {
         TreeSet<ResourceLocation> missing = new TreeSet<>(all().keySet());
         missing.removeAll(helper.getLevel().registryAccess().lookupOrThrow(Registries.TEST_INSTANCE).keySet());
-        helper.assertTrue(missing.isEmpty(), "No file in test_instance for " + missing);
+        check(helper, missing.isEmpty(), "No file in test_instance for " + missing);
     }
 
     private static void add(Map<ResourceLocation, Consumer<GameTestHelper>> tests, String name,
