@@ -404,7 +404,10 @@ public final class ModGameTests {
         });
     }
 
-    /** The pack goes somewhere by itself, and nobody is left behind. */
+    /**
+     * The pack goes somewhere by itself, and nobody is left behind. The others stop once they are near the leader, so
+     * only the leader has to go the whole way. They start next to it, so they can't be near it without having moved too.
+     */
     private static void wolfPackTravels(GameTestHelper helper) {
         prepare(helper);
         steps(helper);
@@ -416,9 +419,9 @@ public final class ModGameTests {
         helper.succeedWhen(() -> {
             for (Mob wolf : pack) {
                 ((HungryMob) wolf).hungrywilds$setHunger(0); // So that it isn't looking for food that moves them
-                helper.assertTrue(!wolf.position().closerThan(start, 14), "A wolf is still where it started");
             }
-            assertTogether(helper, pack, 14);
+            helper.assertTrue(!pack.get(0).position().closerThan(start, 15), "The leader is still where it started");
+            assertTogether(helper, pack, 11);
         });
     }
 
