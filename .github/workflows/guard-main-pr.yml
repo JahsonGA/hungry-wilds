@@ -1,10 +1,10 @@
 name: Guard PRs into main
 
 # Only beta may be merged into main, and only with a full version (X.Y.Z) that isn't released yet.
-# A beta version (X.Y.ZvW) fails.
+# A beta version (X.Y.ZvW) fails. In the same way, main-1.21.1 only takes beta-1.21.1.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'main-*']
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -18,9 +18,12 @@ jobs:
       - name: Only beta may merge into main
         env:
           HEAD: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref }}
         run: |
-          if [ "$HEAD" != beta ]; then
-            echo "::error::Only PRs from 'beta' may be merged into main (this one is from '$HEAD')."
+          # main -> beta, and main-1.21.1 -> beta-1.21.1
+          wanted="beta${BASE#main}"
+          if [ "$HEAD" != "$wanted" ]; then
+            echo "::error::Only PRs from '$wanted' may be merged into $BASE (this one is from '$HEAD')."
             exit 1
           fi
 
@@ -36,8 +39,18 @@ jobs:
           fetch-tags: true
       # Plain shell on purpose: a pull request run can't get the dev tools key without waiting for my approval
       - name: Full version that isn't released yet
+        env:
+          BASE: ${{ github.base_ref }}
         run: |
-          version=$(sed -n 's/^[[:space:]]*mod_version[[:space:]]*=[[:space:]]*//p' gradle.properties | head -1 | tr -d '\r[:space:]')
+          setting() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" gradle.properties | head -1 | tr -d '\r[:space:]'; }
+          version=$(setting mod_version)
+          # Each Minecraft version has its own tags: v1.2.3 on main, and v1.2.3-1.21.1 on main-1.21.1
+          line=$(setting release_line)
+          if [ "main${line:+-$line}" != "$BASE" ]; then
+            echo "::error::$BASE and release_line=$line in gradle.properties don't belong together."
+            exit 1
+          fi
+          tag="v$version${line:+-$line}"
           if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(v[1-9][0-9]*)?$ ]]; then
             echo "::error::mod_version must look like 1.2.3, or 1.2.3v4 for a beta, not \"$version\""
             exit 1
@@ -50,8 +63,8 @@ jobs:
             echo "::error::Merging this would not release anything: 0.0.0 means no version has been chosen yet."
             exit 1
           fi
-          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-            echo "::error::Merging this would not release anything: v$version is already released."
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "::error::Merging this would not release anything: $tag is already released."
             exit 1
           fi
-          echo "Merging this releases v$version."
+          echo "Merging this releases $tag."
