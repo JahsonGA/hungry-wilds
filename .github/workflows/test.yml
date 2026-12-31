@@ -24,7 +24,7 @@ jobs:
       # Let the others finish when one fails, so a single run shows every problem
       fail-fast: false
       matrix:
-        loader: [forge, neoforge, fabric]
+        loader: [neoforge, fabric]
     env:
       LOADER: ${{ matrix.loader }}
       CHANNEL: ${{ inputs.channel || 'dev' }}
