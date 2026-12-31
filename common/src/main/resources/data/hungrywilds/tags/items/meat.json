@@ -82,6 +82,10 @@
     { "id": "cnc:raw_waterfowl", "required": false },
     { "id": "cnc:cooked_waterfowl", "required": false },
     { "id": "cnc:raw_turkey", "required": false },
-    { "id": "cnc:pemmican", "required": false }
+    { "id": "cnc:pemmican", "required": false },
+    { "id": "alexsmobs:cosmic_cod", "required": false },
+    { "id": "alexsmobs:fish_oil", "required": false },
+    { "id": "naturalist:grub", "required": false },
+    { "id": "cnc:hunters_stew", "required": false }
   ]
 }
