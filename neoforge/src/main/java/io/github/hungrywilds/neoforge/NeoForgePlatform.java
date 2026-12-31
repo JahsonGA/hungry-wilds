@@ -88,7 +88,8 @@ public class NeoForgePlatform implements Platform {
             if (item.isEmpty() || count <= 0) {
                 return ItemStack.EMPTY;
             }
-            try (Transaction transaction = Transaction.openRoot()) {
+            // Newer versions also have openRoot(), which does the same, but 1.21.9 doesn't
+            try (Transaction transaction = Transaction.open(null)) {
                 int taken = handler.extract(slot, item, count, transaction);
                 transaction.commit();
                 return item.toStack(taken);

@@ -18,15 +18,23 @@ permissions:
 
 jobs:
   loader:
-    name: ${{ matrix.loader }}
+    name: ${{ matrix.loader }}${{ matrix.minecraft && format(' on {0}', matrix.minecraft) }}
     runs-on: ubuntu-latest
     strategy:
       # Let the others finish when one fails, so a single run shows every problem
       fail-fast: false
       matrix:
         loader: [forge, neoforge, fabric]
+        minecraft: ['']
+        # The other Minecraft versions the same files run on, from also_runs_on_... in gradle.properties. Everything is
+        # built and tested against each one too, but those files aren't kept
+        include:
+          - { loader: forge, minecraft: '1.21.9', versions: '-Pminecraft_version=1.21.9 -Pparchment_minecraft=1.21.9 -Pparchment_version=2025.10.05 -Pneo_form_version=1.21.9-20250930.151910 -Pforge_version=59.0.5 -Pneoforge_version=21.9.16-beta -Pfabric_api_version=0.134.1+1.21.9' }
+          - { loader: neoforge, minecraft: '1.21.9', versions: '-Pminecraft_version=1.21.9 -Pparchment_minecraft=1.21.9 -Pparchment_version=2025.10.05 -Pneo_form_version=1.21.9-20250930.151910 -Pforge_version=59.0.5 -Pneoforge_version=21.9.16-beta -Pfabric_api_version=0.134.1+1.21.9' }
+          - { loader: fabric, minecraft: '1.21.9', versions: '-Pminecraft_version=1.21.9 -Pparchment_minecraft=1.21.9 -Pparchment_version=2025.10.05 -Pneo_form_version=1.21.9-20250930.151910 -Pforge_version=59.0.5 -Pneoforge_version=21.9.16-beta -Pfabric_api_version=0.134.1+1.21.9' }
     env:
       LOADER: ${{ matrix.loader }}
+      VERSIONS: ${{ matrix.versions }}
       CHANNEL: ${{ inputs.channel || 'dev' }}
     steps:
       - uses: actions/checkout@v7
@@ -42,15 +50,16 @@ jobs:
       - name: Set up Minecraft
         run: |
           for try in 1 2 3 4 5; do
-            ./gradlew ":$LOADER:help" --quiet && exit 0
+            ./gradlew ":$LOADER:help" $VERSIONS --quiet && exit 0
             echo "::notice::Setting up Minecraft failed on try $try of 5"
             sleep 20
           done
           exit 1
       - name: Build and run the unit tests
-        run: ./gradlew :common:test ":$LOADER:build" "-Pchannel=$CHANNEL" --stacktrace
+        run: ./gradlew :common:test ":$LOADER:build" "-Pchannel=$CHANNEL" $VERSIONS --stacktrace
       # The Release workflow publishes these exact files, so what players get is what was built here
       - uses: actions/upload-artifact@v7
+        if: ${{ !matrix.minecraft }}
         with:
           name: jar-${{ matrix.loader }}
           path: ${{ matrix.loader }}/build/libs/*.jar
@@ -59,7 +68,7 @@ jobs:
         # bash stops this step when Gradle fails, even though tee comes after it
         shell: bash
         run: |
-          ./gradlew ":$LOADER:runGameTest" --stacktrace | tee game-tests.log
+          ./gradlew ":$LOADER:runGameTest" $VERSIONS --stacktrace | tee game-tests.log
           # NeoForge can crash while starting and still end without an error, which looks like a pass
           if ! grep -qE 'All [1-9][0-9]* required tests passed' game-tests.log; then
             echo "::error::The game tests never ran. Look for a crash report above."

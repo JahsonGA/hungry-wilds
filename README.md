@@ -74,7 +74,7 @@ You need Java 21 or newer. Gradle downloads Java 25 by itself, which this Minecr
 
 ## Releases
 
-This branch is for Minecraft 1.21.10. The `beta` and `main` branches are for 1.20.1, and release separately.
+This branch is for Minecraft 1.21.10. Its files also run on 1.21.9. The `beta` and `main` branches are for 1.20.1, and release separately.
 
 | Branch | `mod_version` | Release | File |
 | --- | --- | --- | --- |
