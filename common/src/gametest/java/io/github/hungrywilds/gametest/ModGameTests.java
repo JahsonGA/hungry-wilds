@@ -98,7 +98,8 @@ public final class ModGameTests {
         add(tests, "wolf_pack_travels", 6000, helper -> withLandAround(helper, ModGameTests::wolfPackTravels));
         add(tests, "herds_come_to_hoards_as_a_group", 300,
                 helper -> withLandAround(helper, ModGameTests::herdsComeToHoardsAsAGroup));
-        add(tests, "wolf_hunts_pig", 1500, ModGameTests::wolfHuntsPig);
+        // The pig may run far, and stands still where the land isn't loaded. The wolf could then never finish it
+        add(tests, "wolf_hunts_pig", 1500, helper -> withLandAround(helper, ModGameTests::wolfHuntsPig));
         add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
         add(tests, "named_bear_does_nothing", 900, ModGameTests::namedBearDoesNothing);
         add(tests, "tame_wolf_does_nothing", 900, ModGameTests::tameWolfDoesNothing);
