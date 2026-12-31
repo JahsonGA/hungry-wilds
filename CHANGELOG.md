@@ -7,7 +7,7 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 1.21.8. It needs Java 21, which the launcher installs by itself.
+First version for Minecraft 1.21.8. The same file also works on 1.21.6 and 1.21.7. It needs Java 21, which the launcher installs by itself.
 
 Few animal mods support 1.21.8, so it is mostly the vanilla animals that take part.
 
