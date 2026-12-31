@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[58,)"
+loaderVersion = "[57,)"
 license = "${mod_license}"
 issueTrackerURL = "${repo_url}/issues"
 
