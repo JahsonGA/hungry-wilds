@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and run the unit tests
         run: ./gradlew :common:test ":$LOADER:build" "-Pchannel=$CHANNEL" --stacktrace
@@ -44,4 +44,12 @@ jobs:
           path: ${{ matrix.loader }}/build/libs/*.jar
           if-no-files-found: error
       - name: Run the game tests
-        run: ./gradlew ":$LOADER:runGameTest" --stacktrace
+        # bash stops this step when Gradle fails, even though tee comes after it
+        shell: bash
+        run: |
+          ./gradlew ":$LOADER:runGameTest" --stacktrace | tee game-tests.log
+          # NeoForge can crash while starting and still end without an error, which looks like a pass
+          if ! grep -qE 'All [1-9][0-9]* required tests passed' game-tests.log; then
+            echo "::error::The game tests never ran. Look for a crash report above."
+            exit 1
+          fi
