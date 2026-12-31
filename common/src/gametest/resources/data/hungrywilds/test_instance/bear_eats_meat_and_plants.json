@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:bear_eats_meat_and_plants",
+  "environment": "hungrywilds:bear_eats_meat_and_plants",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1500
+}
