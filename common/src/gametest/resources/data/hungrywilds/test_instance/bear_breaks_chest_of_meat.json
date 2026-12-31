@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:bear_breaks_chest_of_meat",
+  "environment": "hungrywilds:bear_breaks_chest_of_meat",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1500
+}
