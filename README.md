@@ -74,7 +74,7 @@ You need Java 17 or newer. On Windows, use `gradlew.bat` instead of `./gradlew`.
 
 ## Releases
 
-This branch is for Minecraft 1.20.4. The `beta` and `main` branches are for 1.20.1, and release separately.
+This branch is for Minecraft 1.20.4. Its files also run on 1.20.3 (Forge and Fabric only). The `beta` and `main` branches are for 1.20.1, and release separately.
 
 | Branch | `mod_version` | Release | File |
 | --- | --- | --- | --- |

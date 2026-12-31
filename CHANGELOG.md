@@ -7,7 +7,7 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 1.20.4.
+First version for Minecraft 1.20.4. On Forge and Fabric, the same file also works on 1.20.3.
 
 Few animal mods support 1.20.4, so it is mostly the vanilla animals that take part.
 
