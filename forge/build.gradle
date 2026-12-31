@@ -25,7 +25,6 @@ minecraft {
         register('gameTestServer') {
             workingDir = layout.projectDirectory.dir('build/gametest')
             jvmArgs '-Xmx1500m'
-            args '--tests', gameTests
         }
     }
 }
