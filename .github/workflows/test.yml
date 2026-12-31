@@ -18,15 +18,22 @@ permissions:
 
 jobs:
   loader:
-    name: ${{ matrix.loader }}
+    name: ${{ matrix.loader }}${{ matrix.minecraft && format(' on {0}', matrix.minecraft) }}
     runs-on: ubuntu-latest
     strategy:
       # Let the others finish when one fails, so a single run shows every problem
       fail-fast: false
       matrix:
         loader: [forge, neoforge, fabric]
+        minecraft: ['']
+        # The other Minecraft versions the same files run on, from also_runs_on_... in gradle.properties. Everything is
+        # built and tested against each one too, but those files aren't kept
+        include:
+          - { loader: fabric, minecraft: '1.20.5', versions: '-Pminecraft_version=1.20.5 -Pneo_form_version=1.20.5-20241215.200814 -Pfabric_api_version=0.97.8+1.20.5' }
     env:
       LOADER: ${{ matrix.loader }}
+      # A loader may not exist for one of the other versions, so only the one being tested is set up
+      VERSIONS: ${{ matrix.minecraft && format('-Dorg.gradle.configureondemand=true {0}', matrix.versions) }}
       CHANNEL: ${{ inputs.channel || 'dev' }}
     steps:
       - uses: actions/checkout@v7
@@ -36,9 +43,10 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and run the unit tests
-        run: ./gradlew :common:test ":$LOADER:build" "-Pchannel=$CHANNEL" --stacktrace
+        run: ./gradlew :common:test ":$LOADER:build" "-Pchannel=$CHANNEL" $VERSIONS --stacktrace
       # The Release workflow publishes these exact files, so what players get is what was built here
       - uses: actions/upload-artifact@v7
+        if: ${{ !matrix.minecraft }}
         with:
           name: jar-${{ matrix.loader }}
           path: ${{ matrix.loader }}/build/libs/*.jar
@@ -47,7 +55,7 @@ jobs:
         # bash stops this step when Gradle fails, even though tee comes after it
         shell: bash
         run: |
-          ./gradlew ":$LOADER:runGameTest" --stacktrace | tee game-tests.log
+          ./gradlew ":$LOADER:runGameTest" $VERSIONS --stacktrace | tee game-tests.log
           # NeoForge can crash while starting and still end without an error, which looks like a pass
           if ! grep -qE 'All [1-9][0-9]* required tests passed' game-tests.log; then
             echo "::error::The game tests never ran. Look for a crash report above."
