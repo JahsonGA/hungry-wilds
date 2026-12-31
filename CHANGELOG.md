@@ -19,6 +19,7 @@ Hungry animals should put less load on the server, mostly around bases with a lo
 - Food in a Farmer's Delight cooking pot no longer counts twice toward a hoard.
 - On Fabric, animals also find food in Farmer's Delight cooking pots and on cutting boards, and in other mods' containers that only use Fabric's own item storage.
 - Environmental's yaks eat crops, wheat and hay.
+- Naturalist's own moose, kangaroos, raccoons and skunks take part too, in versions of Naturalist that have them.
 
 ## 1.0.1
 

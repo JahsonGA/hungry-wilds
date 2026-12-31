@@ -40,6 +40,10 @@
       "required": false
     },
     {
+      "id": "naturalist:kangaroo",
+      "required": false
+    },
+    {
       "id": "alexsmobs:bison",
       "required": false
     },
