@@ -1,31 +1,30 @@
 plugins {
     id 'multiloader-loader'
-    id 'net.neoforged.moddev'
+    // The build tool of the other versions doesn't support NeoForge for 1.20.2, so this is its older one
+    id 'net.neoforged.gradle.userdev'
 }
 
-neoForge {
-    version = neoforge_version
-    parchment {
-        minecraftVersion = parchment_minecraft
-        mappingsVersion = parchment_version
+runs {
+    configureEach {
+        modSource sourceSets.main
     }
-    runs {
-        client {
-            client()
-        }
-        server {
-            server()
-        }
-        // Starts a server without a window, runs every game test and stops. Fails if a test fails
-        gameTest {
-            type = 'gameTestServer'
-            gameDirectory = file('build/gametest')
-            systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-        }
+    client {
     }
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
-        }
+    server {
+        programArgument '--nogui'
     }
+    // Starts a server without a window, runs every game test and stops. Fails if a test fails
+    gameTestServer {
+        workingDirectory file('build/gametest')
+        systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+    }
+}
+
+// The same name as on the other loaders
+tasks.register('runGameTest') {
+    dependsOn 'runGameTestServer'
+}
+
+dependencies {
+    implementation "net.neoforged:neoforge:${neoforge_version}"
 }

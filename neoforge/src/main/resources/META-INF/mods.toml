@@ -1,5 +1,5 @@
 modLoader = "javafml"
-loaderVersion = "[2,)"
+loaderVersion = "[1,)"
 license = "${mod_license}"
 issueTrackerURL = "${repo_url}/issues"
 
@@ -10,20 +10,22 @@ displayName = "${mod_name}"
 authors = "${mod_author}"
 displayURL = "${repo_url}"
 description = '''${mod_description}'''
+# Everything happens on the server, so players without the mod can still join
+displayTest = "IGNORE_SERVER_VERSION"
 
 [[mixins]]
 config = "${mod_id}.mixins.json"
 
 [[dependencies.${mod_id}]]
 modId = "neoforge"
-type = "required"
-versionRange = "[20.4,)"
+mandatory = true
+versionRange = "[20.2,)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"
-type = "required"
+mandatory = true
 versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"

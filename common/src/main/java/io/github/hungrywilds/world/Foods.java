@@ -2,10 +2,10 @@ package io.github.hungrywilds.world;
 
 import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
+import io.github.hungrywilds.mixin.LootTableAccessor;
 import io.github.hungrywilds.platform.Platform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.BlockItem;
@@ -78,7 +78,7 @@ public final class Foods {
      * ignore those. This runs for every container near a hungry animal, so it only looks at that one value.
      */
     private static boolean isUnopenedLoot(BlockEntity blockEntity) {
-        return blockEntity instanceof RandomizableContainer container && container.getLootTable() != null;
+        return blockEntity instanceof LootTableAccessor container && container.hungrywilds$getLootTable() != null;
     }
 
     public static boolean hasFood(BlockEntity blockEntity, boolean plantEater) {
