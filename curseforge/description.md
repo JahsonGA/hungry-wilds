@@ -4,6 +4,7 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 
 - A fed animal is starving after 20 minutes. It starts looking for food at the halfway point.
 - They eat dropped food, food blocks such as cakes and melons, and food in open containers.
+- Cows, moose, deer and other plant eaters leave meat and fish alone. Wolves and big cats eat nothing else. Bears, pigs and foxes eat both.
 - Moose, deer, elephants, boars and other plant eaters eat ripe crops down to seedlings. The plants grow back, but the harvest is gone. Wheat and hay bales aren't safe either.
 - Cows, pigs, sheep, goats and chickens get hungry too. They eat ripe crops, food blocks and dropped food. They never break doors or chests, and they still follow you when you hold out their food.
 - Large animals, such as bears, boars and elephants, smash wooden doors, gates, trapdoors and closed chests. If a doorway is too narrow, they break the wood beside it.

@@ -21,6 +21,10 @@ public final class HungryTags {
     public static final TagKey<EntityType<?>> CROP_EATERS = entity("crop_eaters");
     /** Livestock: they eat what crop eaters eat, unless that is turned off in the settings. */
     public static final TagKey<EntityType<?>> FARM_ANIMALS = entity("farm_animals");
+    /** Eat no meat or fish. Animals in neither this tag nor the next one eat both. */
+    public static final TagKey<EntityType<?>> HERBIVORES = entity("herbivores");
+    /** Eat nothing but meat and fish. */
+    public static final TagKey<EntityType<?>> CARNIVORES = entity("carnivores");
     /** Stay together with others of their kind, as a herd or a pack. */
     public static final TagKey<EntityType<?>> HERDS = entity("herds");
     /** Hunted by predators. */
@@ -28,6 +32,8 @@ public final class HungryTags {
 
     /** Blocks that are food themselves, such as cakes, pies, feasts and crates. */
     public static final TagKey<Block> FOOD_BLOCKS = block("food_blocks");
+    /** The food blocks with meat or fish in them, such as a roast chicken. Plant eaters leave those alone. */
+    public static final TagKey<Block> MEAT_BLOCKS = block("meat");
     /** Plants that crop eaters graze once ripe, on top of everything that grows like wheat. They need an "age". */
     public static final TagKey<Block> CROPS = block("crops");
     /** Blocks that only plant eaters and farm animals eat, such as hay bales. */
@@ -45,6 +51,8 @@ public final class HungryTags {
 
     /** Items that only plant eaters and farm animals eat, though players can't, such as wheat. */
     public static final TagKey<Item> FODDER = TagKey.create(Registries.ITEM, id("fodder"));
+    /** Meat, fish, and meals made with them. Plant eaters leave these alone. */
+    public static final TagKey<Item> MEAT = TagKey.create(Registries.ITEM, id("meat"));
     /** Food that animals leave alone. */
     public static final TagKey<Item> IGNORED_FOOD = TagKey.create(Registries.ITEM, id("ignored_food"));
 
