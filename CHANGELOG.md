@@ -7,9 +7,9 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 1.20.6. It needs Java 21, which the launcher installs by itself.
+First version for Minecraft 1.20.4.
 
-Few animal mods support 1.20.6, so it is mostly the vanilla animals that take part.
+Few animal mods support 1.20.4, so it is mostly the vanilla animals that take part.
 
 Hungry animals should put less load on the server, mostly around bases with a lot of chests or crops.
 
