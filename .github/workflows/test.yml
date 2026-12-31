@@ -34,8 +34,7 @@ jobs:
           - { loader: fabric, minecraft: '1.21.9', versions: '-Pminecraft_version=1.21.9 -Pparchment_minecraft=1.21.9 -Pparchment_version=2025.10.05 -Pneo_form_version=1.21.9-20250930.151910 -Pforge_version=59.0.5 -Pneoforge_version=21.9.16-beta -Pfabric_api_version=0.134.1+1.21.9' }
     env:
       LOADER: ${{ matrix.loader }}
-      # A loader may not exist for one of the other versions, so only the one being tested is set up
-      VERSIONS: ${{ matrix.minecraft && format('-Dorg.gradle.configureondemand=true {0}', matrix.versions) }}
+      VERSIONS: ${{ matrix.versions }}
       CHANNEL: ${{ inputs.channel || 'dev' }}
     steps:
       - uses: actions/checkout@v7
