@@ -87,7 +87,7 @@ public final class ModGameTests {
         // Bears eat both, wolves only meat, and cows none
         add(tests, "cow_leaves_meat_alone", 900, helper -> eatsOnly(helper, EntityType.COW, Items.BREAD, Items.COOKED_BEEF));
         add(tests, "cow_leaves_fish_alone", 900, helper -> eatsOnly(helper, EntityType.COW, Items.APPLE, Items.COOKED_COD));
-        add(tests, "wolf_leaves_bread_alone", 900, helper -> eatsOnly(helper, EntityType.WOLF, Items.BEEF, Items.BREAD));
+        add(tests, "wolf_leaves_bread_alone", 900, helper -> eatsOnly(helper, EntityType.WOLF, Items.COOKED_BEEF, Items.BREAD));
         add(tests, "bear_eats_meat_and_plants", 1500, ModGameTests::bearEatsMeatAndPlants);
         add(tests, "bear_breaks_chest_of_meat", 1500, ModGameTests::bearBreaksChestOfMeat);
         add(tests, "meat_hoard_draws_bears", 100, ModGameTests::meatHoardDrawsBears);
