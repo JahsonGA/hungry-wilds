@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:meat_hoard_draws_bears",
+  "environment": "hungrywilds:meat_hoard_draws_bears",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 100
+}
