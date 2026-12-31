@@ -7,7 +7,7 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 1.21.1. It needs Java 21, which the launcher installs by itself.
+First version for Minecraft 1.21.1. The same file also works on 1.21. It needs Java 21, which the launcher installs by itself.
 
 Naturalist's own moose, kangaroos, raccoons and skunks now take part too. Alex's Mobs and Faunify have no 1.21.1 version yet.
 
