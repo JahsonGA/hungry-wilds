@@ -84,6 +84,7 @@ processResources {
             fabric_loader_version  : fabric_loader_version,
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
+            minecraft_version_range_fabric: minecraft_version_range_fabric,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_author             : mod_author,
