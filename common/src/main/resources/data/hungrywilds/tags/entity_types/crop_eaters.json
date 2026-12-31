@@ -43,6 +43,18 @@
       "required": false
     },
     {
+      "id": "naturalist:moose",
+      "required": false
+    },
+    {
+      "id": "naturalist:kangaroo",
+      "required": false
+    },
+    {
+      "id": "naturalist:raccoon",
+      "required": false
+    },
+    {
       "id": "alexsmobs:moose",
       "required": false
     },

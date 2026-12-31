@@ -14,6 +14,7 @@
     { "id": "naturalist:zebra", "required": false },
     { "id": "naturalist:ostrich", "required": false },
     { "id": "naturalist:capybara", "required": false },
+    { "id": "naturalist:kangaroo", "required": false },
     { "id": "alexsmobs:gazelle", "required": false },
     { "id": "alexsmobs:emu", "required": false },
     { "id": "alexsmobs:kangaroo", "required": false },

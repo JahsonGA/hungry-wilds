@@ -1,6 +1,7 @@
 package io.github.hungrywilds.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.google.common.util.concurrent.Uninterruptibles;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HerdGoal;
 import io.github.hungrywilds.ai.HungryMob;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -45,6 +47,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /** Tests that run in a real world. Every test here runs on Forge, NeoForge and Fabric. */
@@ -87,7 +90,8 @@ public final class ModGameTests {
         add(tests, "stuck_cow_stops_following", 900, ModGameTests::stuckCowStopsFollowing);
         add(tests, "wolf_pack_travels", 6000, ModGameTests::wolfPackTravels);
         add(tests, "herds_come_to_hoards_as_a_group", 100, ModGameTests::herdsComeToHoardsAsAGroup);
-        add(tests, "wolf_hunts_pig", 1500, ModGameTests::wolfHuntsPig);
+        // The pig may run far, and stands still where the land isn't loaded. The wolf could then never finish it
+        add(tests, "wolf_hunts_pig", 1500, helper -> withLandAround(helper, ModGameTests::wolfHuntsPig));
         add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
         add(tests, "named_bear_does_nothing", 900, ModGameTests::namedBearDoesNothing);
         add(tests, "tame_wolf_does_nothing", 900, ModGameTests::tameWolfDoesNothing);
@@ -529,6 +533,29 @@ public final class ModGameTests {
                 helper.setBlock(new BlockPos(x, 1, z), Blocks.STONE);
             }
         }
+    }
+
+    /**
+     * The game only loads the test area itself. This loads the land around it, for animals that come or
+     * go far.
+     */
+    private static void withLandAround(GameTestHelper helper, Consumer<GameTestHelper> test) {
+        ServerLevel level = helper.getLevel();
+        ChunkPos center = new ChunkPos(helper.absolutePos(MIDDLE));
+        List<ChunkPos> chunks = ChunkPos.rangeClosed(center, 4).toList();
+        chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
+        helper.startSequence()
+                .thenWaitUntil(() -> {
+                    boolean loaded = chunks.stream().allMatch(
+                        chunk -> level.isPositionEntityTicking(chunk.getWorldPosition()));
+                    if (!loaded) {
+                        // Land loads in the background, and the test server runs ticks as fast as it can. Without a
+                        // pause, all the ticks a test may take could be over before the land is there
+                        Uninterruptibles.sleepUninterruptibly(20, TimeUnit.MILLISECONDS);
+                    }
+                    helper.assertTrue(loaded, "The land around isn't loaded");
+                })
+                .thenExecute(() -> test.accept(helper));
     }
 
     /** The test floor is a few blocks above the ground around it. This makes a way up on every side. */

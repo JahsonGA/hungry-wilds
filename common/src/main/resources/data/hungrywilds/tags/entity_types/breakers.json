@@ -11,6 +11,7 @@
     { "id": "naturalist:mammoth", "required": false },
     { "id": "naturalist:rhino", "required": false },
     { "id": "naturalist:hippo", "required": false },
+    { "id": "naturalist:moose", "required": false },
     { "id": "alexsmobs:grizzly_bear", "required": false },
     { "id": "alexsmobs:moose", "required": false },
     { "id": "alexsmobs:tiger", "required": false },
