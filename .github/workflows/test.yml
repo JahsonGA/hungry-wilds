@@ -67,7 +67,25 @@ jobs:
           name: jar-${{ matrix.loader }}
           path: ${{ matrix.loader }}/build/libs/*.jar
           if-no-files-found: error
+      # Forge for 1.21.6 can't run game tests, which its own source code notes as something to fix. It starts a normal
+      # server that never stops. So this only checks that the server starts with the mod
+      - name: Start a server, as Forge 1.21.6 can't run the game tests
+        if: ${{ matrix.loader == 'forge' && matrix.minecraft == '1.21.6' }}
+        shell: bash
+        run: |
+          ./gradlew ":$LOADER:runGameTest" $VERSIONS --stacktrace > server.log 2>&1 &
+          for try in {1..100}; do
+            if grep -qF 'For help, type "help"' server.log || ! kill -0 $! 2>/dev/null; then break; fi
+            sleep 5
+          done
+          cat server.log
+          if ! grep -qF 'For help, type "help"' server.log; then
+            echo "::error::The server never started. Look for a crash report above."
+            exit 1
+          fi
       - name: Run the game tests
+        if: ${{ !(matrix.loader == 'forge' && matrix.minecraft == '1.21.6') }}
+        timeout-minutes: 30
         # bash stops this step when Gradle fails, even though tee comes after it
         shell: bash
         run: |
