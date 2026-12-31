@@ -7,7 +7,7 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 26.1.2. It needs Java 25, which the launcher installs by itself.
+First version for Minecraft 26.1.2. The same file also works on 26.1 and 26.1.1. It needs Java 25, which the launcher installs by itself.
 
 Few animal mods support 26.1.2, so it is mostly the vanilla animals that take part.
 
