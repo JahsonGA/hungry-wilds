@@ -103,12 +103,12 @@ public final class Foods {
     }
 
     /** How many food items there are, and how many of those are meat. */
-    record Count(int food, int meat) {
+    public record Count(int food, int meat) {
         static final Count NONE = new Count(0, 0);
     }
 
     /** Counts the food inside. Like hasFood, it leaves unopened loot chests alone. */
-    static Count countFood(BlockEntity blockEntity) {
+    public static Count countFood(BlockEntity blockEntity) {
         if (isUnopenedLoot(blockEntity)) {
             return Count.NONE;
         }
