@@ -55,12 +55,19 @@ public final class Hoards {
     private Hoards() {
     }
 
-    /** A container and how many food items are in it. */
-    record Store(BlockPos pos, int food) {
+    /** A container, how many food items are in it, and how many of those are meat. */
+    record Store(BlockPos pos, int food, int meat) {
     }
 
-    /** The container with the most food around it, and how much that is. */
-    public record Hoard(BlockPos pos, int food) {
+    /** The container with the most food around it, how much that is, and how much of it is meat. */
+    public record Hoard(BlockPos pos, int food, int meat) {
+
+        /** Whether enough of it is food for this animal. A pile of steak draws no moose, and bread draws no lions. */
+        boolean suits(EntityType<?> type) {
+            Diet diet = Diet.of(type);
+            int wanted = (diet.meat() ? meat : 0) + (diet.plants() ? food - meat : 0);
+            return wanted >= HungryWilds.config().hoardSize;
+        }
     }
 
     /** Called every tick for each dimension. */
@@ -87,11 +94,11 @@ public final class Hoards {
 
     private static void drawAnimals(ServerLevel level, List<Hoard> hoards) {
         for (Hoard hoard : hoards) {
-            int nearby = draw(level, hoard.pos());
+            int nearby = draw(level, hoard);
             double chance = HungryWilds.config().hoardChance(hoard.food(), Seasons.isWinter(level));
             if (nearby < HungryWilds.config().hoardMaxAnimals && level.random.nextDouble() < chance
                     && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
-                EntityType<?> type = pickAnimal(level, hoard.pos(), level.random);
+                EntityType<?> type = pickAnimal(level, hoard, level.random);
                 if (type != null) {
                     int room = Mth.ceil(HungryWilds.config().hoardMaxAnimals - nearby);
                     spawnGroupNear(level, hoard.pos(), type, room, level.random);
@@ -134,9 +141,9 @@ public final class Hoards {
             BlockPos pos = blockEntity.getBlockPos();
             // Food that no animal can get at, such as in a very hard block, draws nothing
             if (!blockEntity.isRemoved() && FoodFinder.isBreakable(level, pos, state)) {
-                int food = Foods.countFood(blockEntity);
-                if (food > 0) {
-                    stores.add(new Store(pos.immutable(), food));
+                Foods.Count count = Foods.countFood(blockEntity);
+                if (count.food() > 0) {
+                    stores.add(new Store(pos.immutable(), count.food(), count.meat()));
                 }
             }
         }
@@ -146,6 +153,7 @@ public final class Hoards {
     private static final class Spot {
         final Store store;
         int around;
+        int meatAround;
         boolean used;
 
         Spot(Store store) {
@@ -165,7 +173,10 @@ public final class Hoards {
             cells.computeIfAbsent(cell(store.pos(), 0, 0, 0), key -> new ArrayList<>()).add(spot);
         }
         for (Spot spot : spots) {
-            forEachNear(cells, spot, other -> spot.around += other.store.food());
+            forEachNear(cells, spot, other -> {
+                spot.around += other.store.food();
+                spot.meatAround += other.store.meat();
+            });
         }
         List<Hoard> hoards = new ArrayList<>();
         while (true) {
@@ -179,13 +190,16 @@ public final class Hoards {
                 return hoards;
             }
             BlockPos found = best.store.pos();
-            hoards.add(new Hoard(found, best.around));
+            hoards.add(new Hoard(found, best.around, best.meatAround));
             // The edges of a big storage room mustn't count as hoards of their own
             for (Spot spot : spots) {
                 if (!spot.used && spot.store.pos().closerThan(found, HOARD_RADIUS * 2)) {
                     spot.used = true;
                     // Food that belongs to this hoard no longer counts for the containers around it
-                    forEachNear(cells, spot, other -> other.around -= spot.store.food());
+                    forEachNear(cells, spot, other -> {
+                        other.around -= spot.store.food();
+                        other.meatAround -= spot.store.meat();
+                    });
                 }
             }
         }
@@ -213,10 +227,10 @@ public final class Hoards {
 
     // ---- Drawing animals ----
 
-    /** Lets every large wild animal nearby smell the hoard. Returns how many there are. */
-    public static int draw(ServerLevel level, BlockPos hoard) {
-        List<Mob> animals = level.getEntitiesOfClass(Mob.class, new AABB(hoard).inflate(DRAW_RADIUS),
-                mob -> mob.getType().is(HungryTags.BREAKERS) && HungryMob.isWild(mob));
+    /** Lets every large wild animal nearby that eats this food smell the hoard. Returns how many there are. */
+    public static int draw(ServerLevel level, Hoard hoard) {
+        List<Mob> animals = level.getEntitiesOfClass(Mob.class, new AABB(hoard.pos()).inflate(DRAW_RADIUS),
+                mob -> mob.getType().is(HungryTags.BREAKERS) && HungryMob.isWild(mob) && hoard.suits(mob.getType()));
         for (Mob mob : animals) {
             // Until a little after the next check, so the scent doesn't come and go
             HungryMob.drawToHoard(mob, CHECK_TICKS + 200);
@@ -224,8 +238,8 @@ public final class Hoards {
         return animals.size();
     }
 
-    /** Picks a large animal that lives in this biome anyway, or null if there is none. No elephants in the snow. */
-    private static EntityType<?> pickAnimal(ServerLevel level, BlockPos pos, RandomSource random) {
+    /** Picks a large animal that lives in this biome anyway and eats this food, or null. No elephants in the snow. */
+    private static EntityType<?> pickAnimal(ServerLevel level, Hoard hoard, RandomSource random) {
         List<MobSpawnSettings.SpawnerData> choices = new ArrayList<>();
         int total = 0;
         for (MobCategory category : MobCategory.values()) {
@@ -233,8 +247,8 @@ public final class Hoards {
                 continue;
             }
             for (MobSpawnSettings.SpawnerData data
-                    : level.getBiome(pos).value().getMobSettings().getMobs(category).unwrap()) {
-                if (data.type.is(HungryTags.BREAKERS)) {
+                    : level.getBiome(hoard.pos()).value().getMobSettings().getMobs(category).unwrap()) {
+                if (data.type.is(HungryTags.BREAKERS) && hoard.suits(data.type)) {
                     choices.add(data);
                     total += data.getWeight().asInt();
                 }
