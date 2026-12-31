@@ -21,7 +21,8 @@ class HoardsTest {
                 int food = stores.stream().filter(other -> other.pos().closerThan(store.pos(), 16))
                         .mapToInt(Hoards.Store::food).sum();
                 if (best == null || food > best.food()) {
-                    best = new Hoards.Hoard(store.pos(), food);
+                    best = new Hoards.Hoard(store.pos(), food, stores.stream()
+                            .filter(other -> other.pos().closerThan(store.pos(), 16)).mapToInt(Hoards.Store::meat).sum());
                 }
             }
             if (best == null || best.food() < minimum) {
@@ -40,8 +41,9 @@ class HoardsTest {
             int size = 10 + random.nextInt(100); // Around 0, so that positions below 0 are covered too
             List<Hoards.Store> stores = new ArrayList<>();
             for (int i = 0; i < random.nextInt(80); i++) {
+                int food = 1 + random.nextInt(200);
                 stores.add(new Hoards.Store(new BlockPos(random.nextInt(size) - size / 2, random.nextInt(60) - 30,
-                        random.nextInt(size) - size / 2), 1 + random.nextInt(200)));
+                        random.nextInt(size) - size / 2), food, random.nextInt(food + 1)));
             }
             assertEquals(simply(stores, 128), Hoards.cluster(stores, 128));
         }
