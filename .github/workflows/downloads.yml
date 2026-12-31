@@ -22,8 +22,8 @@ jobs:
     # Copies of this repository have no project ID, so they skip this
     if: vars.CURSEFORGE_PROJECT_ID != ''
     runs-on: ubuntu-latest
-    # The key is in an environment: beta and the default branch get it straight away, anything else waits for my approval
-    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta') && 'dev-tools' || 'dev-tools-review' }}
+    # The key is in an environment: beta, main and their version lines (beta-*, main-*) get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta' || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'main-')) && 'dev-tools' || 'dev-tools-review' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
