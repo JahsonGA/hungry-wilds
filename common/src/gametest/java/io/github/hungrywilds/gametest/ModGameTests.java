@@ -1,19 +1,21 @@
 package io.github.hungrywilds.gametest;
 
+import com.google.common.util.concurrent.Uninterruptibles;
 import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HerdGoal;
 import io.github.hungrywilds.ai.HungryMob;
 import io.github.hungrywilds.world.Foods;
 import io.github.hungrywilds.world.Hoards;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.gametest.framework.StructureUtils;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
+import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
@@ -51,6 +53,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /** Tests that run in a real world. Every test here runs on Forge, NeoForge and Fabric. */
@@ -95,7 +98,8 @@ public final class ModGameTests {
         add(tests, "wolf_pack_travels", 6000, helper -> withLandAround(helper, ModGameTests::wolfPackTravels));
         add(tests, "herds_come_to_hoards_as_a_group", 300,
                 helper -> withLandAround(helper, ModGameTests::herdsComeToHoardsAsAGroup));
-        add(tests, "wolf_hunts_pig", 1500, ModGameTests::wolfHuntsPig);
+        // The pig may run far, and stands still where the land isn't loaded. The wolf could then never finish it
+        add(tests, "wolf_hunts_pig", 1500, helper -> withLandAround(helper, ModGameTests::wolfHuntsPig));
         add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
         add(tests, "named_bear_does_nothing", 900, ModGameTests::namedBearDoesNothing);
         add(tests, "tame_wolf_does_nothing", 900, ModGameTests::tameWolfDoesNothing);
@@ -370,7 +374,7 @@ public final class ModGameTests {
         hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 4));
         helper.runAfterDelay(600, () -> {
             helper.assertBlockPresent(Blocks.CHEST, MIDDLE);
-            helper.assertTrue(chest.saveWithoutMetadata(helper.getLevel().registryAccess()).contains("LootTable"), "Something looked inside the chest");
+            helper.assertTrue(chest.saveWithoutMetadata().contains("LootTable"), "Something looked inside the chest");
             helper.succeed();
         });
     }
@@ -505,7 +509,7 @@ public final class ModGameTests {
     private static void tameWolfDoesNothing(GameTestHelper helper) {
         prepare(helper);
         Wolf wolf = hungry(helper, EntityType.WOLF, new BlockPos(6, 2, 6));
-        wolf.setTame(true, false);
+        wolf.setTame(true);
         Mob pig = helper.spawn(EntityType.PIG, MIDDLE);
         ((HungryMob) pig).hungrywilds$setHunger(0); // Or the pig might eat the bread itself
         helper.spawnItem(Items.BREAD, 8, 2, 8);
@@ -553,18 +557,25 @@ public final class ModGameTests {
     }
 
     /**
-     * The game only loads the test area itself, and shuts it in with invisible barriers. This opens it up and loads the
-     * land around it, for animals that come or go far.
+     * The game only loads the test area itself. This loads the land around it, for animals that come or
+     * go far.
      */
     private static void withLandAround(GameTestHelper helper, Consumer<GameTestHelper> test) {
         ServerLevel level = helper.getLevel();
-        StructureUtils.removeBarriers(helper.getBounds(), level);
         ChunkPos center = new ChunkPos(helper.absolutePos(MIDDLE));
         List<ChunkPos> chunks = ChunkPos.rangeClosed(center, 4).toList();
         chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
         helper.startSequence()
-                .thenWaitUntil(() -> helper.assertTrue(chunks.stream().allMatch(
-                        chunk -> level.isPositionEntityTicking(chunk.getWorldPosition())), "The land around isn't loaded"))
+                .thenWaitUntil(() -> {
+                    boolean loaded = chunks.stream().allMatch(
+                        chunk -> level.isPositionEntityTicking(chunk.getWorldPosition()));
+                    if (!loaded) {
+                        // Land loads in the background, and the test server runs ticks as fast as it can. Without a
+                        // pause, all the ticks a test may take could be over before the land is there
+                        Uninterruptibles.sleepUninterruptibly(20, TimeUnit.MILLISECONDS);
+                    }
+                    helper.assertTrue(loaded, "The land around isn't loaded");
+                })
                 .thenExecute(() -> test.accept(helper));
     }
 
@@ -644,9 +655,14 @@ public final class ModGameTests {
         ServerLevel level = helper.getLevel();
         ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tester"),
                 ClientInformation.createDefault());
-        // Nobody is on the other end, so messages to this player just pile up unsent
-        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player,
-                CommonListenerCookie.createInitial(player.getGameProfile(), false));
+        // Nobody is on the other end, so messages to this player just pile up unsent. This version of the game stops with an
+        // error unless the connection looks open, and past the login
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        EmbeddedChannel channel = new EmbeddedChannel(connection);
+        channel.attr(Connection.ATTRIBUTE_SERVERBOUND_PROTOCOL).set(ConnectionProtocol.PLAY.codec(PacketFlow.SERVERBOUND));
+        channel.attr(Connection.ATTRIBUTE_CLIENTBOUND_PROTOCOL).set(ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND));
+        new ServerGamePacketListenerImpl(level.getServer(), connection, player,
+                CommonListenerCookie.createInitial(player.getGameProfile()));
         player.setGameMode(GameType.SURVIVAL);
         BlockPos spot = helper.absolutePos(pos);
         player.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
@@ -663,6 +679,6 @@ public final class ModGameTests {
         String fullName = HungryWilds.MOD_ID + "." + name;
         String area = HungryWilds.MOD_ID + ":empty";
         // A batch of its own keeps each test away from the mobs and blocks of the others
-        tests.add(new TestFunction(fullName, fullName, area, Rotation.NONE, maxTicks, 0L, true, false, 1, 1, false, test));
+        tests.add(new TestFunction(fullName, fullName, area, Rotation.NONE, maxTicks, 0L, true, 1, 1, test));
     }
 }

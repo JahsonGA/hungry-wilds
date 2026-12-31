@@ -58,7 +58,7 @@ public class NeoForgePlatform implements Platform {
 
     @Override
     public boolean mayGrief(Mob mob) {
-        return EventHooks.canEntityGrief(mob.level(), mob);
+        return EventHooks.getMobGriefingEvent(mob.level(), mob);
     }
 
     @Override
