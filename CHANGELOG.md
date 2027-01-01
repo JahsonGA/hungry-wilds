@@ -7,9 +7,9 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 1.21.3. On NeoForge and Fabric, the same file also works on 1.21.2. It needs Java 21, which the launcher installs by itself.
+First version for Minecraft 1.21.4. It needs Java 21, which the launcher installs by itself.
 
-Few animal mods support 1.21.3, so it is mostly the vanilla animals that take part.
+Few animal mods support 1.21.4, so it is mostly the vanilla animals that take part.
 
 Animals now eat what suits them. Until now, a hungry cow would eat a steak.
 
