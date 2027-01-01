@@ -6,6 +6,8 @@
     { "id": "naturalist:vulture", "required": false },
     { "id": "naturalist:hedgehog", "required": false },
     { "id": "naturalist:rat", "required": false },
+    { "id": "naturalist:raccoon", "required": false },
+    { "id": "naturalist:skunk", "required": false },
     { "id": "alexsmobs:maned_wolf", "required": false },
     { "id": "alexsmobs:tasmanian_devil", "required": false },
     { "id": "alexsmobs:snow_leopard", "required": false },

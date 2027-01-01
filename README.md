@@ -4,6 +4,7 @@ Wild animals get hungry and come looking for food. For Minecraft 1.20.1 on Forge
 
 - **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
 - **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
+- **Diets:** cows, moose, deer and other plant eaters leave meat and fish alone. Wolves and big cats eat nothing else. Bears, pigs, foxes and the rest eat both.
 - **Plant eaters** such as moose, deer, elephants and boars also graze ripe crops down to seedlings, and eat wheat and hay bales.
 - **Farm animals** get hungry too, and eat the same things as plant eaters. A name tag or a lead stops them, and so does `farmAnimalsEat` in the settings.
 - **Large animals** also break doors, gates, trapdoors and closed containers. Iron doors stop them.
@@ -18,7 +19,7 @@ Only the server, or the player hosting the world, needs the mod.
 
 ## Install
 
-Download the file for your mod loader from the [releases page](https://github.com/JahsonGA/hungry-wilds/releases) and put it in the `mods` folder. On Fabric, you also need [Fabric API](https://modrinth.com/mod/fabric-api).
+Get it on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/hungry-wilds), or download the file for your mod loader from the [latest release](https://github.com/JahsonGA/hungry-wilds/releases/latest) and put it in the `mods` folder. On Fabric, you also need [Fabric API](https://modrinth.com/mod/fabric-api).
 
 Found a problem? [Report it here](https://github.com/JahsonGA/hungry-wilds/issues/new/choose).
 
@@ -35,9 +36,12 @@ Which animals and blocks take part is set by datapack tags in `data/hungrywilds/
 | `entity_types/scavengers` | Small animals that only steal |
 | `entity_types/crop_eaters` | Plant eaters that graze ripe crops |
 | `entity_types/farm_animals` | Livestock that gets hungry too |
+| `entity_types/herbivores` | Animals that eat no meat or fish |
+| `entity_types/carnivores` | Animals that eat only meat and fish. Those in neither tag eat both |
 | `entity_types/herds` | Animals that stay together |
 | `entity_types/prey` | Animals that get hunted |
 | `blocks/food_blocks` | Blocks that are food |
+| `blocks/meat`, `items/meat` | Food with meat or fish in it |
 | `blocks/crops` | Extra plants to graze, besides crops that grow like wheat |
 | `blocks/fodder`, `items/fodder` | Hay bales and wheat, which only plant eaters and farm animals eat |
 | `blocks/open_containers` | Containers any animal can take from |
@@ -97,7 +101,11 @@ Each release is also uploaded to CurseForge, with its changes as the changelog. 
 
 The **Downloads** workflow saves the total CurseForge downloads every hour, in [`downloads.csv` on the `metrics` branch](https://github.com/JahsonGA/hungry-wilds/blob/metrics/downloads.csv).
 
-To see a release page before publishing it, run `node .github/scripts/release.mjs preview beta`. It needs Node.js and the [GitHub CLI](https://cli.github.com).
+The release, CurseForge and downloads logic lives in my private dev-tools repo. The workflows here fetch it while they run.
+
+## Support
+
+Hungry Wilds is free. If you enjoy it, you can [support me on Ko-fi](https://ko-fi.com/jahsonga).
 
 ## License
 

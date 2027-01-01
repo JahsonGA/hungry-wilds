@@ -4,6 +4,7 @@ import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.platform.Platform;
 import io.github.hungrywilds.world.Barriers;
+import io.github.hungrywilds.world.Diet;
 import io.github.hungrywilds.world.FoodFinder;
 import io.github.hungrywilds.world.FoodStore;
 import io.github.hungrywilds.world.FoodTarget;
@@ -40,6 +41,7 @@ import java.util.Set;
  *
  * Every animal eats dropped food and food blocks, and takes food from open containers.
  * Breakers also smash closed containers, and any door in the way. Crop eaters also graze ripe crops.
+ * Its diet decides which food it wants: plant eaters go for no meat, and meat eaters for nothing else.
  */
 public class FoodRaidGoal extends Goal {
 
@@ -53,22 +55,50 @@ public class FoodRaidGoal extends Goal {
     /** The same for food with a clear way to it. Some animals from other mods sit down to rest on the way. */
     private static final long SHORT_SKIP_TICKS = 20L * 20;
     private static final int MAX_BARRIERS = 4;
+    /** After this many foods in a row that couldn't be reached, such as the crops in a fenced field, take a break. */
+    private static final int MAX_FAILURES = 3;
+    /** How long that break is, in ticks. */
+    private static final int BREAK_TICKS = 20 * 15;
+    /** Food this close to some that couldn't be reached is probably behind the same fence, so it is ignored for a while too. */
+    private static final double SAME_FENCE_RADIUS = 4.0;
+    private static final long SAME_FENCE_TICKS = 20L * 45;
+
+    // How far to look for a path, in blocks. The game searches more ground the higher this is, and searches all of it
+    // when there is no way to the food. So it goes by how far the food is, with room to walk around a house
+    private static final double PATH_DETOUR = 16.0;
+    private static final double MIN_PATH_RANGE = 32.0;
+    private static final double MAX_PATH_RANGE = 64.0;
+
+    /** Ticks between looks for a path. */
+    private static final int REPATH_TICKS = 20;
+    /** The same when the last path only went part of the way. Those are the slowest to find. */
+    private static final int SLOW_REPATH_TICKS = 60;
+    /** How long to follow a path that leads to the food before looking again, in case there is a better one now. */
+    private static final int KEEP_PATH_TICKS = 20 * 5;
 
     private final PathfinderMob mob;
     private final boolean breaker;
-    private final boolean cropEater;
+    private final Diet diet;
 
     private FoodTarget target;
     /** The door being smashed on the way, or null. */
     private BlockPos barrier;
     private final Set<BlockPos> triedBarriers = new HashSet<>();
     private final Map<BlockPos, Long> skipUntil = new HashMap<>();
+    /** The same for everything around these spots. */
+    private final Map<BlockPos, Long> skipAroundUntil = new HashMap<>();
 
     private int raidTicks;
     private int workTicks;
     private int barriersSmashed;
     private int ticksUntilRepath;
     private int stuckTicks;
+    private int failures;
+    /** Where the last path was meant to go, and the raid tick it was found on. */
+    private BlockPos pathDestination;
+    private int pathFoundAt;
+    /** The last path was only the first part of a long walk. */
+    private boolean firstLeg;
     /** There is no clear path and nothing to smash, so just get as close as possible. */
     private boolean lastTry;
     /** The last path led all the way to the food or door. */
@@ -76,10 +106,10 @@ public class FoodRaidGoal extends Goal {
     private Vec3 lastPosition = Vec3.ZERO;
     private long nextSearch;
 
-    public FoodRaidGoal(PathfinderMob mob, boolean breaker, boolean cropEater) {
+    public FoodRaidGoal(PathfinderMob mob, boolean breaker, Diet diet) {
         this.mob = mob;
         this.breaker = breaker;
-        this.cropEater = cropEater;
+        this.diet = diet;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -94,21 +124,30 @@ public class FoodRaidGoal extends Goal {
         // The random part spreads the searches of a herd over several ticks
         nextSearch = now + 100 + mob.getRandom().nextInt(60);
         skipUntil.values().removeIf(until -> until <= now);
+        skipAroundUntil.values().removeIf(until -> until <= now);
         target = search();
         return target != null;
     }
 
     private FoodTarget search() {
-        return FoodFinder.find(level(), mob, breaker, eatsCrops(), HungryMob.smellRange(mob), skipUntil::containsKey);
+        return FoodFinder.find(level(), mob, breaker, diet, HungryMob.smellRange(mob), this::isSkipped);
+    }
+
+    private boolean isSkipped(BlockPos pos) {
+        if (skipUntil.containsKey(pos)) {
+            return true;
+        }
+        for (BlockPos spot : skipAroundUntil.keySet()) {
+            if (spot.closerThan(pos, SAME_FENCE_RADIUS)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Large animals are after more than a handful, so they carry on. */
     private boolean isTempted() {
-        return !breaker && cropEater && HungryMob.isTempted(mob);
-    }
-
-    private boolean eatsCrops() {
-        return cropEater && HungryWilds.config().eatCrops;
+        return !breaker && diet.grazer() && HungryMob.isTempted(mob);
     }
 
     @Override
@@ -127,9 +166,8 @@ public class FoodRaidGoal extends Goal {
     public void start() {
         raidTicks = 0;
         barriersSmashed = 0;
+        failures = 0;
         triedBarriers.clear();
-        // Doors are looked for around the food, so paths can be longer than the smell range
-        RangeBoost.apply(mob, HungryMob.smellRange(mob) + 16.0);
         goTo(target);
     }
 
@@ -150,6 +188,12 @@ public class FoodRaidGoal extends Goal {
         barrier = null;
         lastTry = false;
         wayIsClear = false;
+        pathDestination = null;
+        if (next != null) {
+            // Doors are looked for around the food, so paths can be longer than the way to it
+            double distance = Math.sqrt(mob.blockPosition().distSqr(next.pos()));
+            RangeBoost.apply(mob, Mth.clamp(distance + PATH_DETOUR, MIN_PATH_RANGE, MAX_PATH_RANGE));
+        }
         resetProgress();
     }
 
@@ -157,6 +201,7 @@ public class FoodRaidGoal extends Goal {
         workTicks = 0;
         stuckTicks = 0;
         ticksUntilRepath = 0;
+        firstLeg = false;
         lastPosition = mob.position();
     }
 
@@ -168,6 +213,19 @@ public class FoodRaidGoal extends Goal {
     private void abandon(long ticks) {
         skip(target.pos(), ticks);
         lookForMore();
+    }
+
+    /** Gives up on food with no way to it. Trying a whole fenced field, one plant at a time, would take a lot of paths. */
+    private void abandonUnreachable() {
+        skipAroundUntil.put(target.pos(), mob.level().getGameTime() + SAME_FENCE_TICKS);
+        if (++failures < MAX_FAILURES) {
+            abandon(SKIP_TICKS);
+            return;
+        }
+        skip(target.pos(), SKIP_TICKS);
+        clearCracks();
+        goTo(null);
+        nextSearch = mob.level().getGameTime() + BREAK_TICKS;
     }
 
     private void lookForMore() {
@@ -215,7 +273,7 @@ public class FoodRaidGoal extends Goal {
 
     private boolean isStillThere() {
         if (target.item() != null) {
-            return target.item().isAlive() && Foods.isFood(target.item().getItem(), eatsCrops());
+            return target.item().isAlive() && Foods.isFood(target.item().getItem(), diet);
         }
         // Another animal or player may have got there first. Checking an inventory each tick would be wasteful
         if (raidTicks % 20 != 0) {
@@ -223,22 +281,27 @@ public class FoodRaidGoal extends Goal {
         }
         BlockState state = level().getBlockState(target.pos());
         BlockEntity blockEntity = level().getBlockEntity(target.pos());
-        return Foods.isFoodBlock(state) || eatsCrops() && Foods.isPlantFood(state)
-                || blockEntity != null && Foods.hasFood(blockEntity, eatsCrops());
+        return Foods.isFoodBlock(state, diet) || blockEntity != null && Foods.hasFood(blockEntity, diet);
     }
 
     // ---- Getting there ----
 
     private void walkTo(BlockPos destination) {
-        if (--ticksUntilRepath <= 0) {
-            ticksUntilRepath = 20;
+        ticksUntilRepath--;
+        // At the end of the first part of a long walk, don't stand around until the next look
+        boolean legDone = firstLeg && ticksUntilRepath <= SLOW_REPATH_TICKS - REPATH_TICKS && mob.getNavigation().isDone();
+        if ((ticksUntilRepath <= 0 || legDone) && !isOnTheWay(destination)) {
             Path path = findPath(destination);
             wayIsClear = path != null && path.canReach();
+            firstLeg = path != null && !wayIsClear && isFirstLeg(path, destination);
+            ticksUntilRepath = wayIsClear ? REPATH_TICKS : SLOW_REPATH_TICKS;
+            pathDestination = destination;
+            pathFoundAt = raidTicks;
             if (path == null) {
                 // The game gives no path at all while an animal is in the air, for example after a jump or a hit.
                 // That says nothing about the way ahead, so try again shortly. The check below ends it if it lasts
                 ticksUntilRepath = 5;
-            } else if (!path.canReach() && !lastTry && !isFirstLeg(path, destination)) {
+            } else if (!path.canReach() && !lastTry && !firstLeg) {
                 findAnotherWay();
                 return;
             } else {
@@ -249,7 +312,8 @@ public class FoodRaidGoal extends Goal {
         // Forge and NeoForge fix), and the big animals in Alex's Mobs by several. That can leave the food just out of
         // reach, so walk the rest straight towards it. The bigger the animal, the longer that last stretch is
         Vec3 goal = Vec3.atBottomCenterOf(destination);
-        if (mob.getNavigation().isDone() && mob.position().closerThan(goal, mob.getBbWidth() * 2.0 + 2.0)) {
+        double lastStretch = mob.getBbWidth() * 2.0 + 2.0;
+        if (mob.getNavigation().isDone() && mob.position().closerThan(goal, lastStretch)) {
             mob.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, SPEED);
         }
         // Moving less than half a block in three seconds means something is in the way
@@ -258,11 +322,31 @@ public class FoodRaidGoal extends Goal {
             stuckTicks = 0;
         } else if (++stuckTicks > 60) {
             if (lastTry) {
-                abandon(wayIsClear ? SHORT_SKIP_TICKS : SKIP_TICKS);
+                if (wayIsClear) {
+                    abandon(SHORT_SKIP_TICKS);
+                } else {
+                    abandonUnreachable();
+                }
+            } else if (barrier == null && wayIsClear && !mob.position().closerThan(goal, lastStretch)) {
+                // It only stopped on the way, maybe to rest, so there is no reason to go and smash a door. Close to
+                // the food it can still be a wall: for a wide animal a path counts as clear from the other side of one
+                lastTry = true;
+                resetProgress();
             } else {
                 findAnotherWay();
             }
         }
+    }
+
+    /**
+     * Whether the animal is already following a good path to this spot, so that there's no need to find another. When a
+     * block on the way changes, the game updates the path by itself, and a door that was closed makes it end early.
+     */
+    private boolean isOnTheWay(BlockPos destination) {
+        Path path = mob.getNavigation().getPath();
+        return wayIsClear && path != null && path.canReach() && !mob.getNavigation().isDone()
+                && destination.equals(pathDestination) && stuckTicks < REPATH_TICKS
+                && raidTicks - pathFoundAt < KEEP_PATH_TICKS;
     }
 
     /**
@@ -392,13 +476,14 @@ public class FoodRaidGoal extends Goal {
     }
 
     private void munch() {
+        failures = 0; // There is food to be had here after all
         level().playSound(null, mob.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.NEUTRAL, 0.8F, 0.8F);
     }
 
     private void workOnBlock(BlockPos pos) {
         BlockState state = level().getBlockState(pos);
-        boolean crop = eatsCrops() && Foods.isRipeCrop(state);
-        if (crop || Foods.isFoodBlock(state) || eatsCrops() && Foods.isPlantFood(state)) {
+        boolean crop = diet.grazes() && Foods.isRipeCrop(state);
+        if (Foods.isFoodBlock(state, diet)) {
             if (++workTicks >= BITE_TICKS) {
                 workTicks = 0;
                 if (Platform.INSTANCE.mayDestroy(mob, pos, state)) {
@@ -429,7 +514,7 @@ public class FoodRaidGoal extends Goal {
     private void takeOne(BlockEntity blockEntity) {
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (Foods.isFood(store.peek(slot), eatsCrops())) {
+                if (Foods.isFood(store.peek(slot), diet)) {
                     ItemStack taken = store.take(slot, 1);
                     if (!taken.isEmpty()) {
                         swallow(taken);
@@ -449,7 +534,7 @@ public class FoodRaidGoal extends Goal {
         }
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (Foods.isFood(store.peek(slot), eatsCrops())) {
+                if (Foods.isFood(store.peek(slot), diet)) {
                     ItemStack taken = store.take(slot, store.peek(slot).getCount());
                     if (!taken.isEmpty()) {
                         Block.popResource(level(), pos, taken);

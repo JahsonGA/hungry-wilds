@@ -6,11 +6,14 @@ name: Release
 #
 # After a full release, the betas of that version and lower are marked as archived on GitHub.
 #
+# beta-1.21.1 and main-1.21.1 do the same for another Minecraft version, with tags such as vX.Y.Z-1.21.1.
+# Those branches set release_line in gradle.properties.
+#
 # The version comes from mod_version in gradle.properties. Nothing is released if a test fails on any loader,
-# or if that version is already out.
+# or if that version is already out. The release logic is in dev-tools: scripts/minecraft/release.mjs.
 on:
   push:
-    branches: [beta, main]
+    branches: [beta, main, 'beta-*', 'main-*']
 
 permissions:
   contents: read
@@ -24,7 +27,7 @@ jobs:
   test:
     uses: ./.github/workflows/test.yml
     with:
-      channel: ${{ github.ref_name == 'beta' && 'beta' || 'stable' }}
+      channel: ${{ startsWith(github.ref_name, 'beta') && 'beta' || 'stable' }}
 
   release:
     name: Release
@@ -32,6 +35,8 @@ jobs:
     # The template itself is tested but never released
     if: ${{ !github.event.repository.is_template && !endsWith(github.event.repository.name, '-template') }}
     runs-on: ubuntu-latest
+    # The key is in an environment: beta, main and their version lines (beta-*, main-*) get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta' || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'main-')) && 'dev-tools' || 'dev-tools-review' }}
     permissions:
       contents: write
       issues: read
@@ -39,16 +44,35 @@ jobs:
       release: ${{ steps.plan.outputs.release }}
       tag: ${{ steps.plan.outputs.tag }}
     env:
-      CHANNEL: ${{ github.ref_name == 'beta' && 'beta' || 'stable' }}
+      CHANNEL: ${{ startsWith(github.ref_name, 'beta') && 'beta' || 'stable' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           fetch-tags: true
+      # The scripts live in my private dev-tools repo. A read-only key from my GitHub App fetches them for this run.
+      - name: Check the dev tools key
+        if: vars.DEV_TOOLS_APP_ID == ''
+        run: echo "::error::Set the DEV_TOOLS_APP_ID variable and DEV_TOOLS_KEY secret (new-project.mjs does it)." && exit 1
+      - name: Get the dev tools
+        id: tools
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.DEV_TOOLS_APP_ID }}
+          private-key: ${{ secrets.DEV_TOOLS_KEY }}
+          owner: JahsonGA
+          repositories: dev-tools
+          permission-contents: read
+      - uses: actions/checkout@v7
+        with:
+          repository: JahsonGA/dev-tools
+          ref: v1
+          token: ${{ steps.tools.outputs.token }}
+          path: .dev-tools
       - name: Decide whether to release
         id: plan
-        run: node .github/scripts/release.mjs plan "$CHANNEL"
+        run: node .dev-tools/scripts/minecraft/release.mjs plan "$CHANNEL"
       - uses: actions/download-artifact@v8
         if: steps.plan.outputs.release == 'true'
         with:
@@ -57,7 +81,7 @@ jobs:
           merge-multiple: true
       - name: Publish the release
         if: steps.plan.outputs.release == 'true'
-        run: node .github/scripts/release.mjs publish "$CHANNEL"
+        run: node .dev-tools/scripts/minecraft/release.mjs publish "$CHANNEL"
 
   # Does nothing until CURSEFORGE_PROJECT_ID and CURSEFORGE_TOKEN are set in the repo's settings
   curseforge:
@@ -67,23 +91,43 @@ jobs:
     uses: ./.github/workflows/curseforge.yml
     with:
       tag: ${{ needs.release.outputs.tag }}
-    secrets:
-      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+    secrets: inherit
 
   # Only changes the title and notes of old betas. Their files and tags stay, so old links keep working
   archive:
     name: Archive old betas
     needs: release
-    if: github.ref_name == 'main' && needs.release.outputs.release == 'true'
+    if: startsWith(github.ref_name, 'main') && needs.release.outputs.release == 'true'
     runs-on: ubuntu-latest
+    # The key is in an environment: beta, main and their version lines (beta-*, main-*) get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta' || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'main-')) && 'dev-tools' || 'dev-tools-review' }}
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+      # The scripts live in my private dev-tools repo. A read-only key from my GitHub App fetches them for this run.
+      - name: Check the dev tools key
+        if: vars.DEV_TOOLS_APP_ID == ''
+        run: echo "::error::Set the DEV_TOOLS_APP_ID variable and DEV_TOOLS_KEY secret (new-project.mjs does it)." && exit 1
+      - name: Get the dev tools
+        id: tools
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.DEV_TOOLS_APP_ID }}
+          private-key: ${{ secrets.DEV_TOOLS_KEY }}
+          owner: JahsonGA
+          repositories: dev-tools
+          permission-contents: read
+      - uses: actions/checkout@v7
+        with:
+          repository: JahsonGA/dev-tools
+          ref: v1
+          token: ${{ steps.tools.outputs.token }}
+          path: .dev-tools
       - name: Mark them as archived
-        run: node .github/scripts/release.mjs archive
+        run: node .dev-tools/scripts/minecraft/release.mjs archive
 
   # Separate from the release, so a failed upload can be run again with "Re-run failed jobs"
   packages:
@@ -91,11 +135,13 @@ jobs:
     needs: release
     if: needs.release.outputs.release == 'true'
     runs-on: ubuntu-latest
+    # The key is in an environment: beta, main and their version lines (beta-*, main-*) get it straight away, anything else waits for my approval
+    environment: ${{ (github.ref_name == github.event.repository.default_branch || github.ref_name == 'beta' || startsWith(github.ref_name, 'beta-') || startsWith(github.ref_name, 'main-')) && 'dev-tools' || 'dev-tools-review' }}
     permissions:
       contents: read
       packages: write
     env:
-      CHANNEL: ${{ github.ref_name == 'beta' && 'beta' || 'stable' }}
+      CHANNEL: ${{ startsWith(github.ref_name, 'beta') && 'beta' || 'stable' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -103,10 +149,29 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # The scripts live in my private dev-tools repo. A read-only key from my GitHub App fetches them for this run.
+      - name: Check the dev tools key
+        if: vars.DEV_TOOLS_APP_ID == ''
+        run: echo "::error::Set the DEV_TOOLS_APP_ID variable and DEV_TOOLS_KEY secret (new-project.mjs does it)." && exit 1
+      - name: Get the dev tools
+        id: tools
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.DEV_TOOLS_APP_ID }}
+          private-key: ${{ secrets.DEV_TOOLS_KEY }}
+          owner: JahsonGA
+          repositories: dev-tools
+          permission-contents: read
+      - uses: actions/checkout@v7
+        with:
+          repository: JahsonGA/dev-tools
+          ref: v1
+          token: ${{ steps.tools.outputs.token }}
+          path: .dev-tools
       - uses: actions/download-artifact@v8
         with:
           pattern: jar-*
           path: jars
           merge-multiple: true
       - name: Publish the packages
-        run: node .github/scripts/release.mjs packages "$CHANNEL"
+        run: node .dev-tools/scripts/minecraft/release.mjs packages "$CHANNEL"

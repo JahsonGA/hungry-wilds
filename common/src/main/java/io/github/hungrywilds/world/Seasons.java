@@ -2,6 +2,7 @@ package io.github.hungrywilds.world;
 
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.platform.Platform;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
 import java.lang.reflect.Method;
@@ -14,23 +15,26 @@ public final class Seasons {
     private static Method getSeason;
     private static boolean lookedUp;
 
-    // The season changes over days, so one answer per level and second is plenty
-    private static Level cachedLevel;
-    private static long cachedAt;
-    private static boolean cachedWinter;
+    /** The season changes over days, so one answer per dimension and second is plenty. */
+    static final int CACHE_TICKS = 20;
 
     private Seasons() {
     }
 
     /** Only call this from the server thread. */
     public static boolean isWinter(Level level) {
-        long now = level.getGameTime();
-        if (level != cachedLevel || now - cachedAt >= 20 || now < cachedAt) {
-            cachedLevel = level;
-            cachedAt = now;
-            cachedWinter = askSereneSeasons(level);
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return askSereneSeasons(level);
         }
-        return cachedWinter;
+        // Each dimension keeps its own answer. With one for all of them, animals in two dimensions at once would
+        // replace each other's answer every time
+        LevelMemory memory = HungryLevel.memory(serverLevel);
+        long now = level.getGameTime();
+        if (now - memory.winterCheckedAt >= CACHE_TICKS || now < memory.winterCheckedAt) {
+            memory.winterCheckedAt = now;
+            memory.winter = askSereneSeasons(level);
+        }
+        return memory.winter;
     }
 
     private static boolean askSereneSeasons(Level level) {

@@ -2,6 +2,7 @@ package io.github.hungrywilds.world;
 
 import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
+import io.github.hungrywilds.mixin.LootTableAccessor;
 import io.github.hungrywilds.platform.Platform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -14,7 +15,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -45,8 +45,16 @@ public final class Foods {
     }
 
     /** The same for one kind of animal. Plant eaters also want fodder, which isn't food for players. */
-    public static boolean isFood(ItemStack stack, boolean plantEater) {
-        return isFood(stack) || plantEater && stack.is(HungryTags.FODDER) && !stack.is(HungryTags.IGNORED_FOOD);
+    public static boolean isFood(ItemStack stack, Diet diet) {
+        return isFood(stack) && diet.allows(isMeat(stack))
+                || diet.grazes() && stack.is(HungryTags.FODDER) && !stack.is(HungryTags.IGNORED_FOOD);
+    }
+
+    /** Whether this is meat or fish, or a meal with some in it. */
+    private static boolean isMeat(ItemStack stack) {
+        FoodProperties food = stack.getItem().getFoodProperties();
+        // Most mods mark their meat the way the game does. The tag adds fish, and meals such as a beef stew
+        return food != null && food.isMeat() || stack.is(HungryTags.MEAT);
     }
 
     /** How much one of this item lowers an animal's hunger. */
@@ -73,16 +81,21 @@ public final class Foods {
 
     // ---- Containers ----
 
-    public static boolean hasFood(BlockEntity blockEntity, boolean plantEater) {
-        // Looking inside an unopened loot chest would create its loot early, so animals ignore those.
-        // The loot table is only visible from here in the saved data.
-        if (blockEntity instanceof RandomizableContainerBlockEntity
-                && blockEntity.saveWithoutMetadata().contains("LootTable")) {
+    /**
+     * Whether this is a loot chest that nobody has opened. Looking inside would create its loot early, so animals
+     * ignore those. This runs for every container near a hungry animal, so it only looks at that one value.
+     */
+    private static boolean isUnopenedLoot(BlockEntity blockEntity) {
+        return blockEntity instanceof LootTableAccessor container && container.hungrywilds$getLootTable() != null;
+    }
+
+    public static boolean hasFood(BlockEntity blockEntity, Diet diet) {
+        if (isUnopenedLoot(blockEntity)) {
             return false;
         }
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (isFood(store.peek(slot), plantEater)) {
+                if (isFood(store.peek(slot), diet)) {
                     return true;
                 }
             }
@@ -90,21 +103,34 @@ public final class Foods {
         return false;
     }
 
-    /** How many food items are inside. Like hasFood, it leaves unopened loot chests alone. */
-    public static int countFood(BlockEntity blockEntity) {
-        if (!hasFood(blockEntity, false)) {
-            return 0;
+    /** How many food items there are, and how many of those are meat. */
+    public record Count(int food, int meat) {
+        static final Count NONE = new Count(0, 0);
+    }
+
+    /** Counts the food inside. Like hasFood, it leaves unopened loot chests alone. */
+    public static Count countFood(BlockEntity blockEntity) {
+        if (isUnopenedLoot(blockEntity)) {
+            return Count.NONE;
         }
-        int count = 0;
+        // Some blocks open up differently on each side, and a Farmer's Delight cooking pot shows all of its food on
+        // every one of them. Adding those up would count the same food twice, so go by the fullest
+        Count most = Count.NONE;
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
+            int count = 0;
+            int meat = 0;
             for (int slot = 0; slot < store.size(); slot++) {
                 ItemStack stack = store.peek(slot);
                 if (isFood(stack)) {
                     count += stack.getCount();
+                    meat += isMeat(stack) ? stack.getCount() : 0;
                 }
             }
+            if (count > most.food()) {
+                most = new Count(count, meat);
+            }
         }
-        return count;
+        return most;
     }
 
     /** Whether breaking the block would leave its contents inside the item, out of the animal's reach. */
@@ -122,6 +148,11 @@ public final class Foods {
         }
         IntegerProperty servings = property(state, "servings");
         return servings == null || state.getValue(servings) > 0;
+    }
+
+    /** Whether one kind of animal can eat this block: a food block it likes, or for plant eaters a crop or fodder. */
+    public static boolean isFoodBlock(BlockState state, Diet diet) {
+        return isFoodBlock(state) && diet.allows(state.is(HungryTags.MEAT_BLOCKS)) || diet.grazes() && isPlantFood(state);
     }
 
     /**
@@ -152,7 +183,7 @@ public final class Foods {
 
     // ---- Crops and fodder ----
 
-    /** Whether a plant eater can eat this block, besides the blocks that every animal eats. */
+    /** Whether a plant eater can eat this block, besides the food blocks. */
     public static boolean isPlantFood(BlockState state) {
         return state.is(HungryTags.FODDER_BLOCKS) || isRipeCrop(state);
     }
