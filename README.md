@@ -4,6 +4,7 @@ Wild animals get hungry and come looking for food. For Minecraft 26.4 on Forge, 
 
 - **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
 - **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
+- **Diets:** cows, moose, deer and other plant eaters leave meat and fish alone. Wolves and big cats eat nothing else. Bears, pigs, foxes and the rest eat both.
 - **Plant eaters** such as moose, deer, elephants and boars also graze ripe crops down to seedlings, and eat wheat and hay bales.
 - **Farm animals** get hungry too, and eat the same things as plant eaters. A name tag or a lead stops them, and so does `farmAnimalsEat` in the settings.
 - **Large animals** also break doors, gates, trapdoors and closed containers. Iron doors stop them.
@@ -35,9 +36,12 @@ Which animals and blocks take part is set by datapack tags in `data/hungrywilds/
 | `entity_type/scavengers` | Small animals that only steal |
 | `entity_type/crop_eaters` | Plant eaters that graze ripe crops |
 | `entity_type/farm_animals` | Livestock that gets hungry too |
+| `entity_type/herbivores` | Animals that eat no meat or fish |
+| `entity_type/carnivores` | Animals that eat only meat and fish. Those in neither tag eat both |
 | `entity_type/herds` | Animals that stay together |
 | `entity_type/prey` | Animals that get hunted |
 | `block/food_blocks` | Blocks that are food |
+| `block/meat`, `item/meat` | Food with meat or fish in it |
 | `block/crops` | Extra plants to graze, besides crops that grow like wheat |
 | `block/fodder`, `item/fodder` | Hay bales and wheat, which only plant eaters and farm animals eat |
 | `block/open_containers` | Containers any animal can take from |
