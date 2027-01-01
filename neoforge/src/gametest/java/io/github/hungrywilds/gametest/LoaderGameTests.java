@@ -7,7 +7,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 /** Hands the shared tests to NeoForge. Tests for NeoForge alone can go here too. */
-@EventBusSubscriber(modid = HungryWilds.MOD_ID, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = HungryWilds.MOD_ID)
 public class LoaderGameTests {
 
     @SubscribeEvent

@@ -2,7 +2,7 @@ package io.github.hungrywilds.gametest;
 
 import io.github.hungrywilds.HungryWilds;
 import net.minecraft.core.registries.Registries;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.eventbus.api.listener.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.RegisterEvent;
 
