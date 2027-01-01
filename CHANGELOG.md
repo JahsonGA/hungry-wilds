@@ -7,9 +7,9 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 26.2. It needs Java 25, which the launcher installs by itself.
+First version for Minecraft 26.3. It needs Java 25, which the launcher installs by itself.
 
-Naturalist's animals take part on Fabric and NeoForge. Most other animal mods have no 26.2 version yet.
+Naturalist's animals take part on Fabric and NeoForge. Most other animal mods have no 26.3 version yet.
 
 Animals now eat what suits them. Until now, a hungry cow would eat a steak.
 

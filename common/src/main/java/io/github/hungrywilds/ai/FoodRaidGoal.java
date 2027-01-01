@@ -430,7 +430,7 @@ public class FoodRaidGoal extends Goal {
     private boolean crack(BlockPos pos) {
         int needed = Math.max(1, (int) (HungryWilds.config().breakSeconds * 20.0));
         if (workTicks % 15 == 0) {
-            mob.swing(InteractionHand.MAIN_HAND);
+            mob.swingForAttack(InteractionHand.MAIN_HAND);
             level().playSound(null, pos, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.8F, 0.8F);
         }
         workTicks++;
