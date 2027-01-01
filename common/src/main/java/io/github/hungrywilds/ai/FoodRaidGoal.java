@@ -4,6 +4,7 @@ import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.platform.Platform;
 import io.github.hungrywilds.world.Barriers;
+import io.github.hungrywilds.world.Diet;
 import io.github.hungrywilds.world.FoodFinder;
 import io.github.hungrywilds.world.FoodStore;
 import io.github.hungrywilds.world.FoodTarget;
@@ -41,6 +42,7 @@ import java.util.Set;
  *
  * Every animal eats dropped food and food blocks, and takes food from open containers.
  * Breakers also smash closed containers, and any door in the way. Crop eaters also graze ripe crops.
+ * Its diet decides which food it wants: plant eaters go for no meat, and meat eaters for nothing else.
  */
 public class FoodRaidGoal extends Goal {
 
@@ -77,7 +79,7 @@ public class FoodRaidGoal extends Goal {
 
     private final PathfinderMob mob;
     private final boolean breaker;
-    private final boolean cropEater;
+    private final Diet diet;
 
     private FoodTarget target;
     /** The door being smashed on the way, or null. */
@@ -105,10 +107,10 @@ public class FoodRaidGoal extends Goal {
     private Vec3 lastPosition = Vec3.ZERO;
     private long nextSearch;
 
-    public FoodRaidGoal(PathfinderMob mob, boolean breaker, boolean cropEater) {
+    public FoodRaidGoal(PathfinderMob mob, boolean breaker, Diet diet) {
         this.mob = mob;
         this.breaker = breaker;
-        this.cropEater = cropEater;
+        this.diet = diet;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -129,7 +131,7 @@ public class FoodRaidGoal extends Goal {
     }
 
     private FoodTarget search() {
-        return FoodFinder.find(level(), mob, breaker, eatsCrops(), HungryMob.smellRange(mob), this::isSkipped);
+        return FoodFinder.find(level(), mob, breaker, diet, HungryMob.smellRange(mob), this::isSkipped);
     }
 
     private boolean isSkipped(BlockPos pos) {
@@ -146,11 +148,7 @@ public class FoodRaidGoal extends Goal {
 
     /** Large animals are after more than a handful, so they carry on. */
     private boolean isTempted() {
-        return !breaker && cropEater && HungryMob.isTempted(mob);
-    }
-
-    private boolean eatsCrops() {
-        return cropEater && HungryWilds.config().eatCrops;
+        return !breaker && diet.grazer() && HungryMob.isTempted(mob);
     }
 
     @Override
@@ -276,7 +274,7 @@ public class FoodRaidGoal extends Goal {
 
     private boolean isStillThere() {
         if (target.item() != null) {
-            return target.item().isAlive() && Foods.isFood(target.item().getItem(), eatsCrops());
+            return target.item().isAlive() && Foods.isFood(target.item().getItem(), diet);
         }
         // Another animal or player may have got there first. Checking an inventory each tick would be wasteful
         if (raidTicks % 20 != 0) {
@@ -284,8 +282,7 @@ public class FoodRaidGoal extends Goal {
         }
         BlockState state = level().getBlockState(target.pos());
         BlockEntity blockEntity = level().getBlockEntity(target.pos());
-        return Foods.isFoodBlock(state) || eatsCrops() && Foods.isPlantFood(state)
-                || blockEntity != null && Foods.hasFood(blockEntity, eatsCrops());
+        return Foods.isFoodBlock(state, diet) || blockEntity != null && Foods.hasFood(blockEntity, diet);
     }
 
     // ---- Getting there ----
@@ -486,8 +483,8 @@ public class FoodRaidGoal extends Goal {
 
     private void workOnBlock(BlockPos pos) {
         BlockState state = level().getBlockState(pos);
-        boolean crop = eatsCrops() && Foods.isRipeCrop(state);
-        if (crop || Foods.isFoodBlock(state) || eatsCrops() && Foods.isPlantFood(state)) {
+        boolean crop = diet.grazes() && Foods.isRipeCrop(state);
+        if (Foods.isFoodBlock(state, diet)) {
             if (++workTicks >= BITE_TICKS) {
                 workTicks = 0;
                 if (Platform.INSTANCE.mayDestroy(mob, pos, state)) {
@@ -518,7 +515,7 @@ public class FoodRaidGoal extends Goal {
     private void takeOne(BlockEntity blockEntity) {
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (Foods.isFood(store.peek(slot), eatsCrops())) {
+                if (Foods.isFood(store.peek(slot), diet)) {
                     ItemStack taken = store.take(slot, 1);
                     if (!taken.isEmpty()) {
                         swallow(taken);
@@ -538,7 +535,7 @@ public class FoodRaidGoal extends Goal {
         }
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (Foods.isFood(store.peek(slot), eatsCrops())) {
+                if (Foods.isFood(store.peek(slot), diet)) {
                     ItemStack taken = store.take(slot, store.peek(slot).getCount());
                     if (!taken.isEmpty()) {
                         Block.popResource(level(), pos, taken);
