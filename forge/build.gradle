@@ -1,6 +1,33 @@
 plugins {
     id 'multiloader-loader'
-    id 'net.neoforged.moddev.legacyforge'
+    id 'net.minecraftforge.gradle'
+    id 'org.spongepowered.mixin'
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            mods {
+                "${mod_id}" {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {
+            workingDirectory file('run')
+        }
+        server {
+            workingDirectory file('run')
+        }
+        // Starts a server without a window, runs every game test and stops. Fails if a test fails
+        gameTestServer {
+            workingDirectory file('build/gametest')
+            property 'forge.enabledGameTestNamespaces', mod_id
+        }
+    }
 }
 
 mixin {
@@ -8,39 +35,26 @@ mixin {
     config("${mod_id}.mixins.json")
 }
 
-legacyForge {
-    version = "${minecraft_version}-${forge_version}"
-    parchment {
-        minecraftVersion = parchment_minecraft
-        mappingsVersion = parchment_version
-    }
-    runs {
-        client {
-            client()
-        }
-        server {
-            server()
-        }
-        // Starts a server without a window, runs every game test and stops. Fails if a test fails
-        gameTest {
-            type = 'gameTestServer'
-            gameDirectory = file('build/gametest')
-            systemProperty 'forge.enabledGameTestNamespaces', mod_id
-        }
-    }
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
-        }
-    }
+// The same name as on the other loaders
+tasks.register('runGameTest') {
+    dependsOn 'runGameTestServer'
 }
 
 dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    implementation('net.sf.jopt-simple:jopt-simple:5.0.4') { version { strictly '5.0.4' } } // Forge breaks with newer ones
 }
 
 jar {
     // Minecraft's own names are different outside the development setup, so the jar is converted to those
     finalizedBy('reobfJar')
     manifest.attributes(['MixinConfigs': "${mod_id}.mixins.json"])
+}
+
+// Forge only finds a mod run from the source if its classes and resources are in one folder
+sourceSets.each {
+    def dir = layout.buildDirectory.dir("sourcesSets/$it.name")
+    it.output.resourcesDir = dir
+    it.java.destinationDirectory = dir
 }

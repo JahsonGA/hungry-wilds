@@ -9,11 +9,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.loading.FMLPaths;
-import net.minecraftforge.items.IItemHandler;
+import net.neoforged.neoforge.common.capabilities.Capabilities;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.items.IItemHandler;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -43,7 +43,7 @@ public class NeoForgePlatform implements Platform {
         // ingredients from above and the finished meal from below
         Set<IItemHandler> handlers = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Direction side : new Direction[]{null, Direction.UP, Direction.DOWN}) {
-            blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, side).ifPresent(handlers::add);
+            blockEntity.getCapability(Capabilities.ITEM_HANDLER, side).ifPresent(handlers::add);
         }
         List<FoodStore> stores = new ArrayList<>(handlers.size());
         for (IItemHandler handler : handlers) {
@@ -54,13 +54,13 @@ public class NeoForgePlatform implements Platform {
 
     @Override
     public boolean mayGrief(Mob mob) {
-        return ForgeEventFactory.getMobGriefingEvent(mob.level(), mob);
+        return EventHooks.getMobGriefingEvent(mob.level(), mob);
     }
 
     @Override
     public boolean mayDestroy(Mob mob, BlockPos pos, BlockState state) {
         return mayGrief(mob) && state.canEntityDestroy(mob.level(), pos, mob)
-                && ForgeEventFactory.onEntityDestroyBlock(mob, pos, state);
+                && EventHooks.onEntityDestroyBlock(mob, pos, state);
     }
 
     private record OfItemHandler(IItemHandler handler) implements FoodStore {

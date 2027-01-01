@@ -1,11 +1,12 @@
 package io.github.hungrywilds.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.google.common.util.concurrent.Uninterruptibles;
+import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HerdGoal;
 import io.github.hungrywilds.ai.HungryMob;
 import io.github.hungrywilds.world.Hoards;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -13,10 +14,13 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
+import net.minecraft.network.ConnectionProtocol;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -90,14 +94,15 @@ public final class ModGameTests {
         add(tests, "cow_follows_wheat_first", 900, ModGameTests::cowFollowsWheatFirst);
         add(tests, "cow_gives_up_on_fenced_crops", 1500, ModGameTests::cowGivesUpOnFencedCrops);
         add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
-        add(tests, "hoard_brings_a_bear", 2400, ModGameTests::hoardBringsABear);
+        add(tests, "hoard_brings_a_bear", 2400, helper -> withLandAround(helper, ModGameTests::hoardBringsABear));
         add(tests, "small_store_is_no_hoard", 100, ModGameTests::smallStoreIsNoHoard);
         add(tests, "unopened_loot_chest_is_left_alone", 700, ModGameTests::unopenedLootChestIsLeftAlone);
         add(tests, "cows_come_together", 1200, helper -> comeTogether(helper, EntityType.COW));
         add(tests, "wolves_come_together", 1200, helper -> comeTogether(helper, EntityType.WOLF));
         add(tests, "stuck_cow_stops_following", 900, ModGameTests::stuckCowStopsFollowing);
-        add(tests, "wolf_pack_travels", 6000, ModGameTests::wolfPackTravels);
-        add(tests, "herds_come_to_hoards_as_a_group", 100, ModGameTests::herdsComeToHoardsAsAGroup);
+        add(tests, "wolf_pack_travels", 6000, helper -> withLandAround(helper, ModGameTests::wolfPackTravels));
+        add(tests, "herds_come_to_hoards_as_a_group", 300,
+                helper -> withLandAround(helper, ModGameTests::herdsComeToHoardsAsAGroup));
         // The pig may run far, and stands still where the land isn't loaded. The wolf could then never finish it
         add(tests, "wolf_hunts_pig", 1500, helper -> withLandAround(helper, ModGameTests::wolfHuntsPig));
         add(tests, "wolf_attacks_player", 1000, ModGameTests::wolfAttacksPlayer);
@@ -375,9 +380,11 @@ public final class ModGameTests {
         BlockPos hoard = hoards.get(0).pos();
         Mob bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.random);
         // The areas of other tests are close by. In a pen or on a roof there, the bear would have no way out
-        int ground = helper.absolutePos(BlockPos.ZERO).getY();
-        for (int i = 0; i < 50 && bear != null && bear.getBlockY() != ground; i++) {
-            bear.discard();
+        int ground = level.getMinBuildHeight() + 4; // The flat test world is four blocks thick
+        for (int i = 0; i < 50 && (bear == null || bear.getBlockY() != ground); i++) {
+            if (bear != null) {
+                bear.discard();
+            }
             bear = Hoards.spawnNear(level, hoard, EntityType.POLAR_BEAR, level.random);
         }
         helper.assertTrue(bear != null && bear.getBlockY() == ground, "No bear came");
@@ -696,9 +703,16 @@ public final class ModGameTests {
     /** A player in survival mode. The game has its own stand-in for tests, but Forge can't log that one in. */
     private static ServerPlayer player(GameTestHelper helper, BlockPos pos) {
         ServerLevel level = helper.getLevel();
-        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tester"));
-        // Nobody is on the other end, so messages to this player just pile up unsent
-        new ServerGamePacketListenerImpl(level.getServer(), new Connection(PacketFlow.SERVERBOUND), player);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, new GameProfile(UUID.randomUUID(), "tester"),
+                ClientInformation.createDefault());
+        // Nobody is on the other end, so messages to this player just pile up unsent. This version of the game stops with an
+        // error unless the connection looks open, and past the login
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        EmbeddedChannel channel = new EmbeddedChannel(connection);
+        channel.attr(Connection.ATTRIBUTE_SERVERBOUND_PROTOCOL).set(ConnectionProtocol.PLAY.codec(PacketFlow.SERVERBOUND));
+        channel.attr(Connection.ATTRIBUTE_CLIENTBOUND_PROTOCOL).set(ConnectionProtocol.PLAY.codec(PacketFlow.CLIENTBOUND));
+        new ServerGamePacketListenerImpl(level.getServer(), connection, player,
+                CommonListenerCookie.createInitial(player.getGameProfile()));
         player.setGameMode(GameType.SURVIVAL);
         BlockPos spot = helper.absolutePos(pos);
         player.moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
