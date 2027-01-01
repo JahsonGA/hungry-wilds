@@ -21,6 +21,7 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -471,7 +472,7 @@ public class FoodRaidGoal extends Goal {
         HungryMob.feed(mob, Foods.value(food));
         munch();
         Vec3 mouth = mob.getEyePosition();
-        level().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, food),
+        level().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, ItemStackTemplate.fromNonEmptyStack(food)),
                 mouth.x, mouth.y, mouth.z, 6, 0.2, 0.1, 0.2, 0.05);
     }
 

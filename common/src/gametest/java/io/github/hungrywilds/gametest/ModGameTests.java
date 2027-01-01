@@ -640,9 +640,9 @@ public final class ModGameTests {
         // The block that stands for the test is just outside the corner of its area
         BlockPos testBlock = helper.absolutePos(BlockPos.ZERO).offset(0, -1, -1);
         ((TestInstanceBlockEntity) level.getBlockEntity(testBlock)).removeBarriers();
-        ChunkPos center = new ChunkPos(helper.absolutePos(MIDDLE));
+        ChunkPos center = ChunkPos.containing(helper.absolutePos(MIDDLE));
         List<ChunkPos> chunks = ChunkPos.rangeClosed(center, 4).toList();
-        chunks.forEach(chunk -> level.setChunkForced(chunk.x, chunk.z, true));
+        chunks.forEach(chunk -> level.setChunkForced(chunk.x(), chunk.z(), true));
         helper.startSequence()
                 .thenWaitUntil(() -> {
                     boolean loaded = chunks.stream().allMatch(

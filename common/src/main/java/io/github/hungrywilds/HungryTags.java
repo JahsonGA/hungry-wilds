@@ -59,7 +59,7 @@ public final class HungryTags {
     private HungryTags() {
     }
 
-    /** Whether a kind of animal has a tag. */
+    /** Whether a kind of animal has a tag. The game only answers that for an animal itself, not for its type. */
     public static boolean is(EntityType<?> type, TagKey<EntityType<?>> tag) {
         return BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type).is(tag);
     }

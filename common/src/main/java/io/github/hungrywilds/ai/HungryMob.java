@@ -64,7 +64,7 @@ public interface HungryMob {
 
     /** Whether the settings let this kind of animal look for food. */
     static boolean mayEat(Mob mob) {
-        return HungryWilds.config().farmAnimalsEat || !mob.getType().is(HungryTags.FARM_ANIMALS);
+        return HungryWilds.config().farmAnimalsEat || !mob.is(HungryTags.FARM_ANIMALS);
     }
 
     /** Whether the animal should start looking for food. */

@@ -92,7 +92,7 @@ public class HuntGoal extends TargetGoal {
 
     /** Pets and animals with a name tag are safe, so a favorite cow can be protected. */
     private static boolean isPrey(Mob animal) {
-        return animal.getType().is(HungryTags.PREY) && !animal.hasCustomName()
+        return animal.is(HungryTags.PREY) && !animal.hasCustomName()
                 && !(animal instanceof TamableAnimal pet && pet.isTame());
     }
 

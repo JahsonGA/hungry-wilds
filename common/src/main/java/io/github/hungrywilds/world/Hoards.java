@@ -123,7 +123,7 @@ public final class Hoards {
     /** Hoards around one spot, all in one go. */
     public static List<Hoard> find(ServerLevel level, BlockPos center) {
         LongSet positions = new LongOpenHashSet();
-        HoardScan.addAround(positions, new ChunkPos(center), CHUNK_RADIUS);
+        HoardScan.addAround(positions, ChunkPos.containing(center), CHUNK_RADIUS);
         List<Store> stores = new ArrayList<>();
         for (long position : positions) {
             // Only chunks that are already loaded
@@ -231,7 +231,7 @@ public final class Hoards {
     /** Lets every large wild animal nearby that eats this food smell the hoard. Returns how many there are. */
     public static int draw(ServerLevel level, Hoard hoard) {
         List<Mob> animals = level.getEntitiesOfClass(Mob.class, new AABB(hoard.pos()).inflate(DRAW_RADIUS),
-                mob -> mob.getType().is(HungryTags.BREAKERS) && HungryMob.isWild(mob) && hoard.suits(mob.getType()));
+                mob -> mob.is(HungryTags.BREAKERS) && HungryMob.isWild(mob) && hoard.suits(mob.getType()));
         for (Mob mob : animals) {
             // Until a little after the next check, so the scent doesn't come and go
             HungryMob.drawToHoard(mob, CHECK_TICKS + 200);
