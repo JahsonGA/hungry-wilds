@@ -1,7 +1,8 @@
 name: Guard PRs into main
 
 # Only beta may be merged into main, and only with a full version (X.Y.Z) that isn't released yet.
-# A beta version (X.Y.ZvW) fails. In the same way, main-1.21.1 only takes beta-1.21.1.
+# A beta version (X.Y.ZvW) fails. The betas of other Minecraft versions, such as beta-1.21.1, may be merged into main too.
+# If a mod has a main-1.21.1, that one only takes beta-1.21.1.
 on:
   pull_request:
     branches: [main, 'main-*']
@@ -20,9 +21,9 @@ jobs:
           HEAD: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
         run: |
-          # main -> beta, and main-1.21.1 -> beta-1.21.1
+          # main takes beta and every beta-1.21.1, while main-1.21.1 only takes beta-1.21.1
           wanted="beta${BASE#main}"
-          if [ "$HEAD" != "$wanted" ]; then
+          if [ "$HEAD" != "$wanted" ] && ! { [ "$BASE" = main ] && [[ "$HEAD" =~ ^beta-[0-9]+(\.[0-9]+)+$ ]]; }; then
             echo "::error::Only PRs from '$wanted' may be merged into $BASE (this one is from '$HEAD')."
             exit 1
           fi
@@ -40,14 +41,15 @@ jobs:
       # Plain shell on purpose: a pull request run can't get the dev tools key without waiting for my approval
       - name: Full version that isn't released yet
         env:
+          HEAD: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
         run: |
           setting() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" gradle.properties | head -1 | tr -d '\r[:space:]'; }
           version=$(setting mod_version)
-          # Each Minecraft version has its own tags: v1.2.3 on main, and v1.2.3-1.21.1 on main-1.21.1
+          # Each Minecraft version has its own tags: v1.2.3 from beta, and v1.2.3-1.21.1 from beta-1.21.1
           line=$(setting release_line)
-          if [ "main${line:+-$line}" != "$BASE" ]; then
-            echo "::error::$BASE and release_line=$line in gradle.properties don't belong together."
+          if [ "beta${line:+-$line}" != "$HEAD" ]; then
+            echo "::error::$HEAD and release_line=$line in gradle.properties don't belong together."
             exit 1
           fi
           tag="v$version${line:+-$line}"
@@ -67,4 +69,11 @@ jobs:
             echo "::error::Merging this would not release anything: $tag is already released."
             exit 1
           fi
+          # A beta can build on the betas before it. Merging it first would close their pull requests without releasing them
+          for other in $(git for-each-ref --format='%(refname:lstrip=3)' 'refs/remotes/origin/beta' 'refs/remotes/origin/beta-*'); do
+            [ "$other" = "$HEAD" ] && continue
+            if git merge-base --is-ancestor "origin/$other" HEAD && ! git merge-base --is-ancestor "origin/$other" "origin/$BASE"; then
+              echo "::warning::Merge $other into $BASE first. This one contains it, so it would never get its own release."
+            fi
+          done
           echo "Merging this releases $tag."
