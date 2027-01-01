@@ -16,7 +16,7 @@ public class LoaderGameTests {
 
     @GameTestGenerator
     public static Collection<TestFunction> tests() {
-        // Forge 1.20.6 only loads its server settings for a normal server, and stops the game when it reads one of them
+        // Forge for 1.21 only loads its server settings for a normal server, and stops the game when it reads one of them
         ConfigTracker.INSTANCE.loadConfigs(ModConfig.Type.SERVER, FMLPaths.CONFIGDIR.get());
         return ModGameTests.all();
     }

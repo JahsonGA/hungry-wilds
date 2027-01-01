@@ -1,11 +1,11 @@
 package io.github.hungrywilds.ai;
 
+import io.github.hungrywilds.HungryWilds;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-
-import java.util.UUID;
 
 /**
  * Pathfinding gives up beyond an animal's follow range, which is often only 16 blocks.
@@ -13,7 +13,7 @@ import java.util.UUID;
  */
 final class RangeBoost {
 
-    private static final UUID ID = UUID.fromString("6f0c1a52-6b0e-4a53-9a40-0c2f6f3c7d11");
+    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(HungryWilds.MOD_ID, "range");
 
     private RangeBoost() {
     }
@@ -25,7 +25,7 @@ final class RangeBoost {
         }
         range.removeModifier(ID);
         if (range.getValue() < wanted) {
-            range.addTransientModifier(new AttributeModifier(ID, "Hungry Wilds range",
+            range.addTransientModifier(new AttributeModifier(ID,
                     wanted - range.getValue(), AttributeModifier.Operation.ADD_VALUE));
         }
     }
