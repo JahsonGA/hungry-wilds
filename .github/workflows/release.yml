@@ -149,7 +149,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       # The scripts live in my private dev-tools repo. A read-only key from my GitHub App fetches them for this run.
       - name: Check the dev tools key
         if: vars.DEV_TOOLS_APP_ID == ''

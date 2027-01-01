@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:iron_door_holds",
+  "environment": "hungrywilds:iron_door_holds",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1700
+}

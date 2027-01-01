@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:bear_gives_up_on_pig_out_of_reach",
+  "environment": "hungrywilds:bear_gives_up_on_pig_out_of_reach",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1700
+}

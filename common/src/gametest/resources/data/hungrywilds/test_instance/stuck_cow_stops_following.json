@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:stuck_cow_stops_following",
+  "environment": "hungrywilds:stuck_cow_stops_following",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 900
+}

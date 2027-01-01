@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:cow_eats_wheat_and_hay",
+  "environment": "hungrywilds:cow_eats_wheat_and_hay",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1500
+}

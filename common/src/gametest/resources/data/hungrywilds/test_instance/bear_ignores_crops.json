@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:bear_ignores_crops",
+  "environment": "hungrywilds:bear_ignores_crops",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 700
+}

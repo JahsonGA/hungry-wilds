@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:wolves_come_together",
+  "environment": "hungrywilds:wolves_come_together",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1200
+}

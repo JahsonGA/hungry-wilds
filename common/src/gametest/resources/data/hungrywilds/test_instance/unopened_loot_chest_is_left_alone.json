@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:unopened_loot_chest_is_left_alone",
+  "environment": "hungrywilds:unopened_loot_chest_is_left_alone",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 700
+}

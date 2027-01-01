@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:named_bear_does_nothing",
+  "environment": "hungrywilds:named_bear_does_nothing",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 900
+}

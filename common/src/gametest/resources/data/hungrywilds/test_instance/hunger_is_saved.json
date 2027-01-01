@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:hunger_is_saved",
+  "environment": "hungrywilds:hunger_is_saved",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 100
+}

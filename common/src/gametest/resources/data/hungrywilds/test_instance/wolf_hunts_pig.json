@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:wolf_hunts_pig",
+  "environment": "hungrywilds:wolf_hunts_pig",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1500
+}

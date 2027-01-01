@@ -14,11 +14,11 @@ import net.minecraft.world.entity.EntityType;
 public record Diet(boolean meat, boolean plants, boolean grazer) {
 
     public static Diet of(EntityType<?> type) {
-        boolean herbivore = type.is(HungryTags.HERBIVORES);
-        boolean carnivore = type.is(HungryTags.CARNIVORES);
+        boolean herbivore = HungryTags.is(type, HungryTags.HERBIVORES);
+        boolean carnivore = HungryTags.is(type, HungryTags.CARNIVORES);
         // Animals in neither tag eat everything. So do those in both, or a datapack mix-up would make them starve
         return new Diet(carnivore || !herbivore, herbivore || !carnivore,
-                type.is(HungryTags.CROP_EATERS) || type.is(HungryTags.FARM_ANIMALS));
+                HungryTags.is(type, HungryTags.CROP_EATERS) || HungryTags.is(type, HungryTags.FARM_ANIMALS));
     }
 
     /** Whether the animal eats crops and fodder right now. That can be turned off in the settings. */

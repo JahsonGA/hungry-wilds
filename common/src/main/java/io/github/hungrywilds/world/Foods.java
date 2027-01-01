@@ -70,7 +70,7 @@ public final class Foods {
     }
 
     public static boolean isCarryingFood(Player player) {
-        for (ItemStack stack : player.getInventory().items) {
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
             if (isFood(stack)) {
                 return true;
             }

@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.random.Weighted;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -96,12 +97,12 @@ public final class Hoards {
         for (Hoard hoard : hoards) {
             int nearby = draw(level, hoard);
             double chance = HungryWilds.config().hoardChance(hoard.food(), Seasons.isWinter(level));
-            if (nearby < HungryWilds.config().hoardMaxAnimals && level.random.nextDouble() < chance
+            if (nearby < HungryWilds.config().hoardMaxAnimals && level.getRandom().nextDouble() < chance
                     && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
-                EntityType<?> type = pickAnimal(level, hoard, level.random);
+                EntityType<?> type = pickAnimal(level, hoard, level.getRandom());
                 if (type != null) {
                     int room = Mth.ceil(HungryWilds.config().hoardMaxAnimals - nearby);
-                    spawnGroupNear(level, hoard.pos(), type, room, level.random);
+                    spawnGroupNear(level, hoard.pos(), type, room, level.getRandom());
                 }
             }
         }
@@ -240,25 +241,26 @@ public final class Hoards {
 
     /** Picks a large animal that lives in this biome anyway and eats this food, or null. No elephants in the snow. */
     private static EntityType<?> pickAnimal(ServerLevel level, Hoard hoard, RandomSource random) {
-        List<MobSpawnSettings.SpawnerData> choices = new ArrayList<>();
+        // Includes what other mods add to the biome
+        MobSpawnSettings spawns = level.getBiome(hoard.pos()).value().getMobSettings();
+        List<Weighted<MobSpawnSettings.SpawnerData>> choices = new ArrayList<>();
         int total = 0;
         for (MobCategory category : MobCategory.values()) {
             if (category == MobCategory.MONSTER) {
                 continue;
             }
-            for (MobSpawnSettings.SpawnerData data
-                    : level.getBiome(hoard.pos()).value().getMobSettings().getMobs(category).unwrap()) {
-                if (data.type.is(HungryTags.BREAKERS) && hoard.suits(data.type)) {
-                    choices.add(data);
-                    total += data.getWeight().asInt();
+            for (Weighted<MobSpawnSettings.SpawnerData> choice : spawns.getMobs(category).unwrap()) {
+                if (HungryTags.is(choice.value().type(), HungryTags.BREAKERS) && hoard.suits(choice.value().type())) {
+                    choices.add(choice);
+                    total += choice.weight();
                 }
             }
         }
         int roll = total > 0 ? random.nextInt(total) : 0;
-        for (MobSpawnSettings.SpawnerData data : choices) {
-            roll -= data.getWeight().asInt();
+        for (Weighted<MobSpawnSettings.SpawnerData> choice : choices) {
+            roll -= choice.weight();
             if (roll < 0) {
-                return data.type;
+                return choice.value().type();
             }
         }
         return null;
@@ -273,7 +275,7 @@ public final class Hoards {
             return group;
         }
         group.add(first);
-        boolean herd = type.is(HungryTags.HERDS) && HungryWilds.config().animalsFormHerds;
+        boolean herd = HungryTags.is(type, HungryTags.HERDS) && HungryWilds.config().animalsFormHerds;
         int size = herd ? Math.min(room, 2 + random.nextInt(2)) : 1;
         for (int attempt = 0; attempt < 20 && group.size() < size; attempt++) {
             Mob next = spawnAt(level, hoard, type, first.getBlockX() + Mth.nextInt(random, -4, 4),

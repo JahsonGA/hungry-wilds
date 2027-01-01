@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:wolf_attacks_player",
+  "environment": "hungrywilds:wolf_attacks_player",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1000
+}

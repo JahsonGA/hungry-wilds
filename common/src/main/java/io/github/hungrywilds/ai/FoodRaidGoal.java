@@ -192,7 +192,7 @@ public class FoodRaidGoal extends Goal {
         if (next != null) {
             // Doors are looked for around the food, so paths can be longer than the way to it
             double distance = Math.sqrt(mob.blockPosition().distSqr(next.pos()));
-            RangeBoost.apply(mob, Mth.clamp(distance + PATH_DETOUR, MIN_PATH_RANGE, MAX_PATH_RANGE));
+            RangeBoost.apply(mob, Math.clamp(distance + PATH_DETOUR, MIN_PATH_RANGE, MAX_PATH_RANGE));
         }
         resetProgress();
     }

@@ -14,7 +14,7 @@ neoForge {
 }
 
 dependencies {
-    compileOnly 'org.spongepowered:mixin:0.8.5'
+    compileOnly 'org.spongepowered:mixin:0.8.7'
 
     testImplementation 'com.google.code.gson:gson:2.10' // The settings file is read with it
     testImplementation platform('org.junit:junit-bom:5.10.2')

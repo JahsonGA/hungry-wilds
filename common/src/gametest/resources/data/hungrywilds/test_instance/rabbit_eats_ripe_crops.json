@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:rabbit_eats_ripe_crops",
+  "environment": "hungrywilds:rabbit_eats_ripe_crops",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1500
+}

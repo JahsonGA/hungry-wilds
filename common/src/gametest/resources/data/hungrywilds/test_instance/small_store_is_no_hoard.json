@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:small_store_is_no_hoard",
+  "environment": "hungrywilds:small_store_is_no_hoard",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 100
+}

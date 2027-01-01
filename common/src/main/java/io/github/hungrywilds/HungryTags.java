@@ -1,5 +1,6 @@
 package io.github.hungrywilds;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -56,6 +57,11 @@ public final class HungryTags {
     public static final TagKey<Item> IGNORED_FOOD = TagKey.create(Registries.ITEM, id("ignored_food"));
 
     private HungryTags() {
+    }
+
+    /** Whether a kind of animal has a tag. */
+    public static boolean is(EntityType<?> type, TagKey<EntityType<?>> tag) {
+        return BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type).is(tag);
     }
 
     private static TagKey<EntityType<?>> entity(String path) {

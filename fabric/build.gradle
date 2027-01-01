@@ -3,7 +3,7 @@ import groovy.json.JsonSlurper
 
 plugins {
     id 'multiloader-loader'
-    id 'fabric-loom'
+    id 'net.fabricmc.fabric-loom-remap'
 }
 
 dependencies {
@@ -17,9 +17,6 @@ dependencies {
 }
 
 loom {
-    mixin {
-        defaultRefmapName.set("${mod_id}.refmap.json")
-    }
     runs {
         client {
             client()
@@ -32,7 +29,7 @@ loom {
         // Starts a server without a window, runs every game test and stops. Fails if a test fails
         gameTest {
             server()
-            vmArg('-Dfabric-api.gametest')
+            vmArgs('-Dfabric-api.gametest', "-Dfabric-api.gametest.filter=${gameTests}", '-Xmx1500m')
             runDir('build/gametest')
         }
     }
@@ -45,7 +42,7 @@ if (withGameTests) {
             // Fabric finds the tests through fabric.mod.json, which mustn't mention them in the real jar
             def file = new File(destinationDir, 'fabric.mod.json')
             def json = new JsonSlurper().parse(file)
-            json.entrypoints['fabric-gametest'] = ["${mod_group}.gametest.LoaderGameTests".toString()]
+            json.entrypoints.main += "${mod_group}.gametest.LoaderGameTests".toString()
             file.text = JsonOutput.toJson(json)
         }
     }

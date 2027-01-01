@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:bear_smashes_door_on_east",
+  "environment": "hungrywilds:bear_smashes_door_on_east",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 1700
+}

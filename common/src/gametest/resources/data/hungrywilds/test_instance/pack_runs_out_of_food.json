@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:pack_runs_out_of_food",
+  "environment": "hungrywilds:pack_runs_out_of_food",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 900
+}
