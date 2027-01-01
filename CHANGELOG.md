@@ -7,9 +7,9 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 26.4. It needs Java 25, which the launcher installs by itself.
+First version for Minecraft 26.4.1. It needs Java 25, which the launcher installs by itself.
 
-Few animal mods support 26.4 yet, so for now it is mostly the vanilla animals that take part.
+Few animal mods support 26.4.1 yet, so for now it is mostly the vanilla animals that take part.
 
 Animals now eat what suits them. Until now, a hungry cow would eat a steak.
 
