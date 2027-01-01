@@ -29,12 +29,12 @@ jobs:
         # The other Minecraft versions the same files run on, from also_runs_on_... in gradle.properties. Everything is
         # built and tested against each one too, but those files aren't kept
         include:
-          - { loader: forge, minecraft: '1.21', versions: '-Pminecraft_version=1.21 -Pparchment_minecraft=1.21 -Pparchment_version=2024.11.10 -Pneo_form_version=1.21-20240613.152323 -Pforge_version=51.0.33 -Pneoforge_version=21.0.167 -Pfabric_api_version=0.102.0+1.21' }
-          - { loader: neoforge, minecraft: '1.21', versions: '-Pminecraft_version=1.21 -Pparchment_minecraft=1.21 -Pparchment_version=2024.11.10 -Pneo_form_version=1.21-20240613.152323 -Pforge_version=51.0.33 -Pneoforge_version=21.0.167 -Pfabric_api_version=0.102.0+1.21' }
-          - { loader: fabric, minecraft: '1.21', versions: '-Pminecraft_version=1.21 -Pparchment_minecraft=1.21 -Pparchment_version=2024.11.10 -Pneo_form_version=1.21-20240613.152323 -Pforge_version=51.0.33 -Pneoforge_version=21.0.167 -Pfabric_api_version=0.102.0+1.21' }
+          - { loader: neoforge, minecraft: '1.21.2', versions: '-Pminecraft_version=1.21.2 -Pneo_form_version=1.21.2-20241022.151510 -Pneoforge_version=21.2.1-beta -Pfabric_api_version=0.106.1+1.21.2' }
+          - { loader: fabric, minecraft: '1.21.2', versions: '-Pminecraft_version=1.21.2 -Pneo_form_version=1.21.2-20241022.151510 -Pneoforge_version=21.2.1-beta -Pfabric_api_version=0.106.1+1.21.2' }
     env:
       LOADER: ${{ matrix.loader }}
-      VERSIONS: ${{ matrix.versions }}
+      # A loader may not exist for one of the other versions, so only the one being tested is set up
+      VERSIONS: ${{ matrix.minecraft && format('-Dorg.gradle.configureondemand=true {0}', matrix.versions) }}
       CHANNEL: ${{ inputs.channel || 'dev' }}
     steps:
       - uses: actions/checkout@v7

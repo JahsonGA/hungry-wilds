@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Mob;
@@ -63,7 +64,7 @@ public class FabricPlatform implements Platform {
 
     @Override
     public boolean mayGrief(Mob mob) {
-        return mob.level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+        return mob.level() instanceof ServerLevel level && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
     }
 
     @Override

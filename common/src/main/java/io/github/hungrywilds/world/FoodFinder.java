@@ -95,8 +95,8 @@ public final class FoodFinder {
     }
 
     private void searchFoodBlocks(LevelChunk chunk, BlockPos center) {
-        int minY = Math.max(level.getMinBuildHeight(), center.getY() - VERTICAL_RANGE);
-        int maxY = Math.min(level.getMaxBuildHeight() - 1, center.getY() + VERTICAL_RANGE);
+        int minY = Math.max(level.getMinY(), center.getY() - VERTICAL_RANGE);
+        int maxY = Math.min(level.getMaxY(), center.getY() + VERTICAL_RANGE);
         for (int sectionY = SectionPos.blockToSectionCoord(minY);
              sectionY <= SectionPos.blockToSectionCoord(maxY); sectionY++) {
             LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(sectionY));
