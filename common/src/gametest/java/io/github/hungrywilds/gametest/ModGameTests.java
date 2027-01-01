@@ -5,6 +5,7 @@ import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HerdGoal;
 import io.github.hungrywilds.ai.HungryMob;
+import io.github.hungrywilds.world.Diet;
 import io.github.hungrywilds.world.Foods;
 import io.github.hungrywilds.world.Hoards;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -420,7 +421,8 @@ public final class ModGameTests {
         helper.setBlock(MIDDLE, Blocks.DECORATED_POT);
         DecoratedPotBlockEntity pot = (DecoratedPotBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(MIDDLE));
         pot.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 1L);
-        helper.assertTrue(Foods.countFood(pot) == 0 && !Foods.hasFood(pot, true), "It counted food in an unopened pot");
+        helper.assertTrue(Foods.countFood(pot).food() == 0 && !Foods.hasFood(pot, Diet.of(EntityType.POLAR_BEAR)),
+                "It counted food in an unopened pot");
         helper.assertTrue(pot.getLootTable() != null, "The pot's loot was decided early");
         helper.succeed();
     }
