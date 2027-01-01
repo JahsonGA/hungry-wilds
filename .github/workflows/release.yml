@@ -6,8 +6,8 @@ name: Release
 #
 # After a full release, the betas of that version and lower are marked as archived on GitHub.
 #
-# beta-1.21.1 and main-1.21.1 do the same for another Minecraft version, with tags such as vX.Y.Z-1.21.1.
-# Those branches set release_line in gradle.properties.
+# beta-1.21.1 does the same for another Minecraft version, with tags such as vX.Y.Z-1.21.1. It is merged into main as well,
+# and release_line in gradle.properties says which version is released. A mod can also give it its own main-1.21.1.
 #
 # The version comes from mod_version in gradle.properties. Nothing is released if a test fails on any loader,
 # or if that version is already out. The release logic is in dev-tools: scripts/minecraft/release.mjs.
@@ -18,9 +18,10 @@ on:
 permissions:
   contents: read
 
-# One at a time for each branch, so two quick pushes can't release the same version twice
+# One at a time for each beta, so two quick pushes can't release the same version twice. On main every merge gets its own
+# place: GitHub only keeps one run waiting, and would cancel the release of another Minecraft version that was merged before
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.ref }}${{ github.ref_name == 'main' && github.sha || '' }}
   cancel-in-progress: false
 
 jobs:
