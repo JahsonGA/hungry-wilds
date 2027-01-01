@@ -11,6 +11,14 @@ First version for Minecraft 1.21.1. The same file also works on 1.21. It needs J
 
 Naturalist's own moose, kangaroos, raccoons and skunks now take part too. Alex's Mobs and Faunify have no 1.21.1 version yet.
 
+Animals now eat what suits them. Until now, a hungry cow would eat a steak.
+
+- Cows, sheep, goats, moose, deer and other plant eaters leave meat and fish alone, and meals made with them.
+- Wolves, big cats, crocodiles and other pure hunters eat only meat and fish. They no longer go after bread or vegetables.
+- Pigs, chickens, bears, foxes and raccoons still eat everything.
+- A hoard only draws animals that eat what is in it.
+- Datapacks can change this with the new `herbivores`, `carnivores` and `meat` tags.
+
 Hungry animals should put less load on the server, mostly around bases with a lot of chests or crops.
 
 - Looking for food, checking chests and finding hoards all take less work, and hoard checks are spread out over time.
