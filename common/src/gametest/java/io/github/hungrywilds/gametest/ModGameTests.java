@@ -5,6 +5,7 @@ import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HerdGoal;
 import io.github.hungrywilds.ai.HungryMob;
+import io.github.hungrywilds.world.Diet;
 import io.github.hungrywilds.world.Foods;
 import io.github.hungrywilds.world.Hoards;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
@@ -85,6 +87,13 @@ public final class ModGameTests {
             add(tests, name + "_eats_crop_and_melon", 1500, helper -> farmAnimalEats(helper, type));
         }
         add(tests, "cow_eats_wheat_and_hay", 1500, ModGameTests::cowEatsWheatAndHay);
+        // Bears eat both, wolves only meat, and cows none
+        add(tests, "cow_leaves_meat_alone", 900, helper -> eatsOnly(helper, EntityType.COW, Items.BREAD, Items.COOKED_BEEF));
+        add(tests, "cow_leaves_fish_alone", 900, helper -> eatsOnly(helper, EntityType.COW, Items.APPLE, Items.COOKED_COD));
+        add(tests, "wolf_leaves_bread_alone", 900, helper -> eatsOnly(helper, EntityType.WOLF, Items.COOKED_BEEF, Items.BREAD));
+        add(tests, "bear_eats_meat_and_plants", 1500, ModGameTests::bearEatsMeatAndPlants);
+        add(tests, "bear_breaks_chest_of_meat", 1500, ModGameTests::bearBreaksChestOfMeat);
+        add(tests, "meat_hoard_draws_bears", 100, ModGameTests::meatHoardDrawsBears);
         add(tests, "cow_follows_wheat_first", 900, ModGameTests::cowFollowsWheatFirst);
         add(tests, "cow_gives_up_on_fenced_crops", 1500, ModGameTests::cowGivesUpOnFencedCrops);
         add(tests, "bear_ignores_crops", 700, ModGameTests::bearIgnoresCrops);
@@ -260,6 +269,58 @@ public final class ModGameTests {
         });
     }
 
+    /** The food it doesn't eat lies closer, so an animal that wanted it would take it first. */
+    private static void eatsOnly(GameTestHelper helper, EntityType<? extends Mob> type, Item wanted, Item unwanted) {
+        prepare(helper);
+        helper.spawnItem(unwanted, 9, 2, 12);
+        helper.spawnItem(wanted, 16, 2, 12);
+        Mob animal = hungry(helper, type, new BlockPos(5, 2, 12));
+        helper.runAfterDelay(600, () -> {
+            helper.assertItemEntityNotPresent(wanted, MIDDLE, 12);
+            helper.assertItemEntityPresent(unwanted, MIDDLE, 12);
+            assertAte(helper, animal);
+            helper.succeed();
+        });
+    }
+
+    private static void bearEatsMeatAndPlants(GameTestHelper helper) {
+        prepare(helper);
+        helper.spawnItem(Items.COOKED_BEEF, 10, 2, 12);
+        helper.spawnItem(Items.CARROT, 16, 2, 12);
+        Mob bear = hungry(helper, EntityType.POLAR_BEAR, new BlockPos(5, 2, 12));
+        helper.succeedWhen(() -> {
+            helper.assertItemEntityNotPresent(Items.COOKED_BEEF, MIDDLE, 12);
+            helper.assertItemEntityNotPresent(Items.CARROT, MIDDLE, 12);
+            assertAte(helper, bear);
+        });
+    }
+
+    /** Meat in a chest is food for a bear, just like bread. */
+    private static void bearBreaksChestOfMeat(GameTestHelper helper) {
+        prepare(helper);
+        chest(helper, MIDDLE, Items.COOKED_BEEF, 4);
+        Mob bear = hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 4));
+        helper.succeedWhen(() -> {
+            helper.assertBlockNotPresent(Blocks.CHEST, MIDDLE);
+            assertAte(helper, bear);
+        });
+    }
+
+    /** The hoard has to know how much of it is meat, because that decides which animals come. */
+    private static void meatHoardDrawsBears(GameTestHelper helper) {
+        prepare(helper);
+        chest(helper, MIDDLE, Items.COOKED_BEEF, 64);
+        chest(helper, MIDDLE.east(3), Items.COOKED_COD, 64);
+        chest(helper, MIDDLE.west(3), 64);
+        ServerLevel level = helper.getLevel();
+        List<Hoards.Hoard> hoards = Hoards.find(level, helper.absolutePos(MIDDLE));
+        helper.assertTrue(hoards.size() == 1 && hoards.get(0).food() == 192 && hoards.get(0).meat() == 128,
+                "Found " + hoards);
+        hungry(helper, EntityType.POLAR_BEAR, new BlockPos(4, 2, 4));
+        helper.assertTrue(Hoards.draw(level, hoards.get(0)) == 1, "The bear wasn't drawn to the hoard");
+        helper.succeed();
+    }
+
     /** A hungry cow must still follow a player who holds out wheat, or herds couldn't be led. */
     private static void cowFollowsWheatFirst(GameTestHelper helper) {
         prepare(helper);
@@ -334,7 +395,7 @@ public final class ModGameTests {
         Mob visitor = bear;
         double distance = Math.sqrt(bear.distanceToSqr(Vec3.atCenterOf(hoard)));
         helper.assertTrue(distance > 24, "The bear appeared only " + distance + " blocks away");
-        helper.assertTrue(Hoards.draw(level, hoard) == 1, "The bear isn't counted as near the hoard");
+        helper.assertTrue(Hoards.draw(level, hoards.get(0)) == 1, "The bear isn't counted as near the hoard");
         helper.succeedWhen(() -> {
             helper.assertTrue(!helper.getBlockState(MIDDLE).is(Blocks.CHEST)
                     || !helper.getBlockState(MIDDLE.east(3)).is(Blocks.CHEST), "Both chests are still there, bear at "
@@ -360,7 +421,8 @@ public final class ModGameTests {
         helper.setBlock(MIDDLE, Blocks.DECORATED_POT);
         DecoratedPotBlockEntity pot = (DecoratedPotBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(MIDDLE));
         pot.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 1L);
-        helper.assertTrue(Foods.countFood(pot) == 0 && !Foods.hasFood(pot, true), "It counted food in an unopened pot");
+        helper.assertTrue(Foods.countFood(pot).food() == 0 && !Foods.hasFood(pot, Diet.of(EntityType.POLAR_BEAR)),
+                "It counted food in an unopened pot");
         helper.assertTrue(pot.getLootTable() != null, "The pot's loot was decided early");
         helper.succeed();
     }
@@ -600,8 +662,12 @@ public final class ModGameTests {
     }
 
     private static void chest(GameTestHelper helper, BlockPos pos, int bread) {
+        chest(helper, pos, Items.BREAD, bread);
+    }
+
+    private static void chest(GameTestHelper helper, BlockPos pos, Item food, int count) {
         helper.setBlock(pos, Blocks.CHEST);
-        ((ChestBlockEntity) helper.getBlockEntity(pos)).setItem(0, new ItemStack(Items.BREAD, bread));
+        ((ChestBlockEntity) helper.getBlockEntity(pos)).setItem(0, new ItemStack(food, count));
         CHESTS.add(helper.absolutePos(pos));
     }
 
