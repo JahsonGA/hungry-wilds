@@ -25,10 +25,7 @@ minecraft {
         register('gameTestServer') {
             workingDir = layout.projectDirectory.dir('build/gametest')
             jvmArgs '-Xmx1500m'
-            // Forge for 1.21.6 has no setting for this. It can't run tests at all, and starts a normal server instead
-            if (minecraft_version != '1.21.6') {
-                args '--tests', gameTests
-            }
+            args '--tests', gameTests
         }
     }
 }

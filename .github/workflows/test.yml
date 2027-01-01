@@ -29,12 +29,9 @@ jobs:
         # The other Minecraft versions the same files run on, from also_runs_on_... in gradle.properties. Everything is
         # built and tested against each one too, but those files aren't kept
         include:
-          - { loader: forge, minecraft: '1.21.6', versions: '-Pminecraft_version=1.21.6 -Pparchment_minecraft=1.21.6 -Pparchment_version=2025.06.29 -Pneo_form_version=1.21.6-20250617.151856 -Pforge_version=56.0.9 -Pneoforge_version=21.6.20-beta -Pfabric_api_version=0.128.2+1.21.6' }
-          - { loader: neoforge, minecraft: '1.21.6', versions: '-Pminecraft_version=1.21.6 -Pparchment_minecraft=1.21.6 -Pparchment_version=2025.06.29 -Pneo_form_version=1.21.6-20250617.151856 -Pforge_version=56.0.9 -Pneoforge_version=21.6.20-beta -Pfabric_api_version=0.128.2+1.21.6' }
-          - { loader: fabric, minecraft: '1.21.6', versions: '-Pminecraft_version=1.21.6 -Pparchment_minecraft=1.21.6 -Pparchment_version=2025.06.29 -Pneo_form_version=1.21.6-20250617.151856 -Pforge_version=56.0.9 -Pneoforge_version=21.6.20-beta -Pfabric_api_version=0.128.2+1.21.6' }
-          - { loader: forge, minecraft: '1.21.7', versions: '-Pminecraft_version=1.21.7 -Pparchment_minecraft=1.21.7 -Pparchment_version=2025.07.18 -Pneo_form_version=1.21.7-20250711.194848 -Pforge_version=57.0.3 -Pneoforge_version=21.7.25-beta -Pfabric_api_version=0.129.0+1.21.7' }
-          - { loader: neoforge, minecraft: '1.21.7', versions: '-Pminecraft_version=1.21.7 -Pparchment_minecraft=1.21.7 -Pparchment_version=2025.07.18 -Pneo_form_version=1.21.7-20250711.194848 -Pforge_version=57.0.3 -Pneoforge_version=21.7.25-beta -Pfabric_api_version=0.129.0+1.21.7' }
-          - { loader: fabric, minecraft: '1.21.7', versions: '-Pminecraft_version=1.21.7 -Pparchment_minecraft=1.21.7 -Pparchment_version=2025.07.18 -Pneo_form_version=1.21.7-20250711.194848 -Pforge_version=57.0.3 -Pneoforge_version=21.7.25-beta -Pfabric_api_version=0.129.0+1.21.7' }
+          - { loader: forge, minecraft: '1.21.9', versions: '-Pminecraft_version=1.21.9 -Pparchment_minecraft=1.21.9 -Pparchment_version=2025.10.05 -Pneo_form_version=1.21.9-20250930.151910 -Pforge_version=59.0.5 -Pneoforge_version=21.9.16-beta -Pfabric_api_version=0.134.1+1.21.9' }
+          - { loader: neoforge, minecraft: '1.21.9', versions: '-Pminecraft_version=1.21.9 -Pparchment_minecraft=1.21.9 -Pparchment_version=2025.10.05 -Pneo_form_version=1.21.9-20250930.151910 -Pforge_version=59.0.5 -Pneoforge_version=21.9.16-beta -Pfabric_api_version=0.134.1+1.21.9' }
+          - { loader: fabric, minecraft: '1.21.9', versions: '-Pminecraft_version=1.21.9 -Pparchment_minecraft=1.21.9 -Pparchment_version=2025.10.05 -Pneo_form_version=1.21.9-20250930.151910 -Pforge_version=59.0.5 -Pneoforge_version=21.9.16-beta -Pfabric_api_version=0.134.1+1.21.9' }
     env:
       LOADER: ${{ matrix.loader }}
       VERSIONS: ${{ matrix.versions }}
@@ -67,25 +64,7 @@ jobs:
           name: jar-${{ matrix.loader }}
           path: ${{ matrix.loader }}/build/libs/*.jar
           if-no-files-found: error
-      # Forge for 1.21.6 can't run game tests, which its own source code notes as something to fix. It starts a normal
-      # server that never stops. So this only checks that the server starts with the mod
-      - name: Start a server, as Forge 1.21.6 can't run the game tests
-        if: ${{ matrix.loader == 'forge' && matrix.minecraft == '1.21.6' }}
-        shell: bash
-        run: |
-          ./gradlew ":$LOADER:runGameTest" $VERSIONS --stacktrace > server.log 2>&1 &
-          for try in {1..100}; do
-            if grep -qF 'For help, type "help"' server.log || ! kill -0 $! 2>/dev/null; then break; fi
-            sleep 5
-          done
-          cat server.log
-          if ! grep -qF 'For help, type "help"' server.log; then
-            echo "::error::The server never started. Look for a crash report above."
-            exit 1
-          fi
       - name: Run the game tests
-        if: ${{ !(matrix.loader == 'forge' && matrix.minecraft == '1.21.6') }}
-        timeout-minutes: 30
         # bash stops this step when Gradle fails, even though tee comes after it
         shell: bash
         run: |
