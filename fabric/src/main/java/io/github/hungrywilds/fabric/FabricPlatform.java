@@ -15,9 +15,9 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -64,7 +64,7 @@ public class FabricPlatform implements Platform {
 
     @Override
     public boolean mayGrief(Mob mob) {
-        return mob.level() instanceof ServerLevel level && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING);
+        return mob.level() instanceof ServerLevel level && level.getGameRules().get(GameRules.MOB_GRIEFING);
     }
 
     @Override

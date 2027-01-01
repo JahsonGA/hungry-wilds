@@ -1,7 +1,7 @@
 package io.github.hungrywilds.ai;
 
 import io.github.hungrywilds.HungryWilds;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -14,7 +14,7 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
  */
 final class RangeBoost {
 
-    private static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(HungryWilds.MOD_ID, "range");
+    private static final Identifier ID = Identifier.fromNamespaceAndPath(HungryWilds.MOD_ID, "range");
 
     /** The game counts every animal's range as at least this much when it looks for a path. */
     private static final double LEAST_PATH_RANGE = 16.0;

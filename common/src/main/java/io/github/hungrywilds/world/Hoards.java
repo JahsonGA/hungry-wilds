@@ -20,11 +20,11 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
@@ -75,12 +75,12 @@ public final class Hoards {
     public static void tick(ServerLevel level) {
         HoardScan scan = HungryLevel.memory(level).hoardScan;
         // Each dimension has its own moment in the minute, so that they don't all start on the same tick
-        int moment = Math.floorMod(level.dimension().location().hashCode(), CHECK_TICKS);
+        int moment = Math.floorMod(level.dimension().identifier().hashCode(), CHECK_TICKS);
         if (!scan.isRunning() && level.getGameTime() % CHECK_TICKS != moment) {
             return;
         }
         if (!HungryWilds.config().hoardsDrawAnimals || level.players().isEmpty()
-                || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+                || !level.getGameRules().get(GameRules.MOB_GRIEFING)) {
             scan.cancel();
             return;
         }
@@ -98,7 +98,7 @@ public final class Hoards {
             int nearby = draw(level, hoard);
             double chance = HungryWilds.config().hoardChance(hoard.food(), Seasons.isWinter(level));
             if (nearby < HungryWilds.config().hoardMaxAnimals && level.getRandom().nextDouble() < chance
-                    && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
+                    && level.getGameRules().get(GameRules.SPAWN_MOBS)) {
                 EntityType<?> type = pickAnimal(level, hoard, level.getRandom());
                 if (type != null) {
                     int room = Mth.ceil(HungryWilds.config().hoardMaxAnimals - nearby);
