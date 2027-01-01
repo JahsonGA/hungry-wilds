@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:wolf_leaves_bread_alone",
+  "environment": "hungrywilds:wolf_leaves_bread_alone",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 900
+}
