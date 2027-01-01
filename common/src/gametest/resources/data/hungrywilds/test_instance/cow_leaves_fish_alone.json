@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:function",
+  "function": "hungrywilds:cow_leaves_fish_alone",
+  "environment": "hungrywilds:cow_leaves_fish_alone",
+  "structure": "hungrywilds:empty",
+  "max_ticks": 900
+}
