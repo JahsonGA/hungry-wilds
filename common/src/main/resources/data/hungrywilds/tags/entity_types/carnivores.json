@@ -1,0 +1,25 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:wolf",
+    { "id": "naturalist:lion", "required": false },
+    { "id": "naturalist:tiger", "required": false },
+    { "id": "naturalist:alligator", "required": false },
+    { "id": "naturalist:komodo_dragon", "required": false },
+    { "id": "naturalist:vulture", "required": false },
+    { "id": "alexsmobs:tiger", "required": false },
+    { "id": "alexsmobs:snow_leopard", "required": false },
+    { "id": "alexsmobs:crocodile", "required": false },
+    { "id": "alexsmobs:caiman", "required": false },
+    { "id": "alexsmobs:komodo_dragon", "required": false },
+    { "id": "alexsmobs:tasmanian_devil", "required": false },
+    { "id": "wildernature:red_wolf", "required": false },
+    { "id": "cnc:cougar", "required": false },
+    { "id": "cnc:greywolf", "required": false },
+    { "id": "cnc:timber_wolf", "required": false },
+    { "id": "cnc:wolverine", "required": false },
+    { "id": "faunify:weasel", "required": false },
+    { "id": "wildlife:alligator", "required": false },
+    { "id": "wildlife:ferret", "required": false }
+  ]
+}
