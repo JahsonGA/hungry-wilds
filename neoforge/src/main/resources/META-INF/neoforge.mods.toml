@@ -1,5 +1,6 @@
 modLoader = "javafml"
-loaderVersion = "[2,)"
+# NeoForge for 1.20.6 has version 3 of this. Version 4 only came with Minecraft 1.21
+loaderVersion = "[3,)"
 license = "${mod_license}"
 issueTrackerURL = "${repo_url}/issues"
 
@@ -10,8 +11,6 @@ displayName = "${mod_name}"
 authors = "${mod_author}"
 displayURL = "${repo_url}"
 description = '''${mod_description}'''
-# Everything happens on the server, so players without the mod can still join
-displayTest = "IGNORE_SERVER_VERSION"
 
 [[mixins]]
 config = "${mod_id}.mixins.json"
@@ -19,7 +18,7 @@ config = "${mod_id}.mixins.json"
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
-versionRange = "[20.4,)"
+versionRange = "[20.6,)"
 ordering = "NONE"
 side = "BOTH"
 

@@ -7,9 +7,9 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 1.20.4. On Forge and Fabric, the same file also works on 1.20.3.
+First version for Minecraft 1.20.6. On Fabric, the same file also works on 1.20.5. It needs Java 21, which the launcher installs by itself.
 
-Few animal mods support 1.20.4, so it is mostly the vanilla animals that take part.
+Few animal mods support 1.20.6, so it is mostly the vanilla animals that take part.
 
 Animals now eat what suits them. Until now, a hungry cow would eat a steak.
 

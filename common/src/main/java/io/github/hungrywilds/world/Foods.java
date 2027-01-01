@@ -4,6 +4,7 @@ import io.github.hungrywilds.HungryTags;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.platform.Platform;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.player.Player;
@@ -41,7 +42,7 @@ public final class Foods {
     // ---- Items ----
 
     public static boolean isFood(ItemStack stack) {
-        return !stack.isEmpty() && stack.isEdible() && !stack.is(HungryTags.IGNORED_FOOD);
+        return !stack.isEmpty() && stack.has(DataComponents.FOOD) && !stack.is(HungryTags.IGNORED_FOOD);
     }
 
     /** The same for one kind of animal. Plant eaters also want fodder, which isn't food for players. */
@@ -52,21 +53,19 @@ public final class Foods {
 
     /** Whether this is meat or fish, or a meal with some in it. */
     private static boolean isMeat(ItemStack stack) {
-        FoodProperties food = stack.getItem().getFoodProperties();
-        // Most mods mark their meat the way the game does. The tag adds fish, and meals such as a beef stew
-        return food != null && food.isMeat() || stack.is(HungryTags.MEAT);
+        return stack.is(HungryTags.MEAT);
     }
 
     /** How much one of this item lowers an animal's hunger. */
     public static double value(ItemStack stack) {
-        if (!stack.isEdible() && stack.is(HungryTags.FODDER)) {
+        if (!stack.has(DataComponents.FOOD) && stack.is(HungryTags.FODDER)) {
             // A hay bale is nine wheat, so it fills an animal like any other whole block of food
             int fodder = stack.getItem() instanceof BlockItem ? WHOLE_BLOCK_NUTRITION : CROP_NUTRITION;
             return fodder * HungryWilds.config().hungerPerNutrition;
         }
-        FoodProperties food = stack.getItem().getFoodProperties();
+        FoodProperties food = stack.get(DataComponents.FOOD);
         // Some mods work their nutrition out later, so anything edible counts for at least one point
-        int nutrition = food == null ? 1 : Math.max(1, food.getNutrition());
+        int nutrition = food == null ? 1 : Math.max(1, food.nutrition());
         return nutrition * HungryWilds.config().hungerPerNutrition;
     }
 

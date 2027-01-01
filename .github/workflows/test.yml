@@ -29,18 +29,18 @@ jobs:
         # The other Minecraft versions the same files run on, from also_runs_on_... in gradle.properties. Everything is
         # built and tested against each one too, but those files aren't kept
         include:
-          - { loader: forge, minecraft: '1.20.3', versions: '-Pminecraft_version=1.20.3 -Pparchment_minecraft=1.20.3 -Pparchment_version=2023.12.31 -Pneo_form_version=1.20.3-20241215.201103 -Pforge_version=49.0.2 -Pfabric_api_version=0.91.1+1.20.3' }
-          - { loader: fabric, minecraft: '1.20.3', versions: '-Pminecraft_version=1.20.3 -Pparchment_minecraft=1.20.3 -Pparchment_version=2023.12.31 -Pneo_form_version=1.20.3-20241215.201103 -Pforge_version=49.0.2 -Pfabric_api_version=0.91.1+1.20.3' }
+          - { loader: fabric, minecraft: '1.20.5', versions: '-Pminecraft_version=1.20.5 -Pneo_form_version=1.20.5-20241215.200814 -Pfabric_api_version=0.97.8+1.20.5' }
     env:
       LOADER: ${{ matrix.loader }}
-      VERSIONS: ${{ matrix.versions }}
+      # A loader may not exist for one of the other versions, so only the one being tested is set up
+      VERSIONS: ${{ matrix.minecraft && format('-Dorg.gradle.configureondemand=true {0}', matrix.versions) }}
       CHANNEL: ${{ inputs.channel || 'dev' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - name: Build and run the unit tests
         run: ./gradlew :common:test ":$LOADER:build" "-Pchannel=$CHANNEL" $VERSIONS --stacktrace

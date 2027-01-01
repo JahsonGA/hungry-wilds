@@ -50,7 +50,7 @@ public final class HungryTags {
 
     /** Items that only plant eaters and farm animals eat, though players can't, such as wheat. */
     public static final TagKey<Item> FODDER = TagKey.create(Registries.ITEM, id("fodder"));
-    /** Meat, fish, and meals made with them. Whatever the game itself calls meat counts too, without being listed. Plant eaters leave these alone. */
+    /** Meat, fish, and meals made with them. Plant eaters leave these alone. */
     public static final TagKey<Item> MEAT = TagKey.create(Registries.ITEM, id("meat"));
     /** Food that animals leave alone. */
     public static final TagKey<Item> IGNORED_FOOD = TagKey.create(Registries.ITEM, id("ignored_food"));

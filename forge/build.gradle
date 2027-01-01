@@ -1,15 +1,17 @@
 plugins {
     id 'multiloader-loader'
     id 'net.minecraftforge.gradle'
-    id 'org.spongepowered.mixin'
 }
 
 minecraft {
     mappings channel: 'official', version: minecraft_version
+    reobf = false // Since 1.20.6, Forge uses Minecraft's own names in the game too, so the jar needs no converting
     copyIdeResources = true
 
     runs {
         configureEach {
+            // The mixins are named in the jar's manifest, which isn't there when running from the source
+            args '-mixin.config', "${mod_id}.mixins.json"
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -30,11 +32,6 @@ minecraft {
     }
 }
 
-mixin {
-    add(sourceSets.main, "${mod_id}.refmap.json")
-    config("${mod_id}.mixins.json")
-}
-
 // The same name as on the other loaders
 tasks.register('runGameTest') {
     dependsOn 'runGameTestServer'
@@ -42,13 +39,10 @@ tasks.register('runGameTest') {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     implementation('net.sf.jopt-simple:jopt-simple:5.0.4') { version { strictly '5.0.4' } } // Forge breaks with newer ones
 }
 
 jar {
-    // Minecraft's own names are different outside the development setup, so the jar is converted to those
-    finalizedBy('reobfJar')
     manifest.attributes(['MixinConfigs': "${mod_id}.mixins.json"])
 }
 

@@ -17,8 +17,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.PathfinderMob;
-import net.minecraft.world.entity.SpawnPlacements;
-import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.biome.MobSpawnSettings;
@@ -307,8 +306,8 @@ public final class Hoards {
         BlockPos pos = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
         if (Math.abs(pos.getY() - hoard.getY()) > VERTICAL_RANGE || !level.isPositionEntityTicking(pos)
                 || level.hasNearbyAlivePlayer(x + 0.5, pos.getY(), z + 0.5, PLAYER_DISTANCE)
-                || !NaturalSpawner.isSpawnPositionOk(SpawnPlacements.Type.ON_GROUND, level, pos, type)
-                || !level.noCollision(type.getAABB(x + 0.5, pos.getY(), z + 0.5))) {
+                || !SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level, pos, type)
+                || !level.noCollision(type.getSpawnAABB(x + 0.5, pos.getY(), z + 0.5))) {
             return null;
         }
         // Another mod can say no, which gives null here

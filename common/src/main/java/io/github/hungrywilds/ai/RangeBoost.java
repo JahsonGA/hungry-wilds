@@ -26,7 +26,7 @@ final class RangeBoost {
         range.removeModifier(ID);
         if (range.getValue() < wanted) {
             range.addTransientModifier(new AttributeModifier(ID, "Hungry Wilds range",
-                    wanted - range.getValue(), AttributeModifier.Operation.ADDITION));
+                    wanted - range.getValue(), AttributeModifier.Operation.ADD_VALUE));
         }
     }
 
