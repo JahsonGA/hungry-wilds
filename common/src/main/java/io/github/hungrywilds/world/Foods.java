@@ -45,8 +45,16 @@ public final class Foods {
     }
 
     /** The same for one kind of animal. Plant eaters also want fodder, which isn't food for players. */
-    public static boolean isFood(ItemStack stack, boolean plantEater) {
-        return isFood(stack) || plantEater && stack.is(HungryTags.FODDER) && !stack.is(HungryTags.IGNORED_FOOD);
+    public static boolean isFood(ItemStack stack, Diet diet) {
+        return isFood(stack) && diet.allows(isMeat(stack))
+                || diet.grazes() && stack.is(HungryTags.FODDER) && !stack.is(HungryTags.IGNORED_FOOD);
+    }
+
+    /** Whether this is meat or fish, or a meal with some in it. */
+    private static boolean isMeat(ItemStack stack) {
+        FoodProperties food = stack.getItem().getFoodProperties();
+        // Most mods mark their meat the way the game does. The tag adds fish, and meals such as a beef stew
+        return food != null && food.isMeat() || stack.is(HungryTags.MEAT);
     }
 
     /** How much one of this item lowers an animal's hunger. */
@@ -81,13 +89,13 @@ public final class Foods {
         return blockEntity instanceof LootTableAccessor container && container.hungrywilds$getLootTable() != null;
     }
 
-    public static boolean hasFood(BlockEntity blockEntity, boolean plantEater) {
+    public static boolean hasFood(BlockEntity blockEntity, Diet diet) {
         if (isUnopenedLoot(blockEntity)) {
             return false;
         }
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             for (int slot = 0; slot < store.size(); slot++) {
-                if (isFood(store.peek(slot), plantEater)) {
+                if (isFood(store.peek(slot), diet)) {
                     return true;
                 }
             }
@@ -95,23 +103,32 @@ public final class Foods {
         return false;
     }
 
-    /** How many food items are inside. Like hasFood, it leaves unopened loot chests alone. */
-    public static int countFood(BlockEntity blockEntity) {
+    /** How many food items there are, and how many of those are meat. */
+    public record Count(int food, int meat) {
+        static final Count NONE = new Count(0, 0);
+    }
+
+    /** Counts the food inside. Like hasFood, it leaves unopened loot chests alone. */
+    public static Count countFood(BlockEntity blockEntity) {
         if (isUnopenedLoot(blockEntity)) {
-            return 0;
+            return Count.NONE;
         }
         // Some blocks open up differently on each side, and a Farmer's Delight cooking pot shows all of its food on
         // every one of them. Adding those up would count the same food twice, so go by the fullest
-        int most = 0;
+        Count most = Count.NONE;
         for (FoodStore store : Platform.INSTANCE.openStores(blockEntity)) {
             int count = 0;
+            int meat = 0;
             for (int slot = 0; slot < store.size(); slot++) {
                 ItemStack stack = store.peek(slot);
                 if (isFood(stack)) {
                     count += stack.getCount();
+                    meat += isMeat(stack) ? stack.getCount() : 0;
                 }
             }
-            most = Math.max(most, count);
+            if (count > most.food()) {
+                most = new Count(count, meat);
+            }
         }
         return most;
     }
@@ -131,6 +148,11 @@ public final class Foods {
         }
         IntegerProperty servings = property(state, "servings");
         return servings == null || state.getValue(servings) > 0;
+    }
+
+    /** Whether one kind of animal can eat this block: a food block it likes, or for plant eaters a crop or fodder. */
+    public static boolean isFoodBlock(BlockState state, Diet diet) {
+        return isFoodBlock(state) && diet.allows(state.is(HungryTags.MEAT_BLOCKS)) || diet.grazes() && isPlantFood(state);
     }
 
     /**
@@ -161,7 +183,7 @@ public final class Foods {
 
     // ---- Crops and fodder ----
 
-    /** Whether a plant eater can eat this block, besides the blocks that every animal eats. */
+    /** Whether a plant eater can eat this block, besides the food blocks. */
     public static boolean isPlantFood(BlockState state) {
         return state.is(HungryTags.FODDER_BLOCKS) || isRipeCrop(state);
     }
