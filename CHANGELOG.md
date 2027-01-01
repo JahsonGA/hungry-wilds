@@ -7,9 +7,9 @@ Without a section, it lists the commit messages instead. The heading is the vers
 
 ## 1.0.2
 
-First version for Minecraft 1.20.2.
+First version for Minecraft 1.20.4. On Forge and Fabric, the same file also works on 1.20.3.
 
-Few animal mods support 1.20.2, so it is mostly the vanilla animals that take part.
+Few animal mods support 1.20.4, so it is mostly the vanilla animals that take part.
 
 Animals now eat what suits them. Until now, a hungry cow would eat a steak.
 
@@ -31,6 +31,7 @@ Hungry animals should put less load on the server, mostly around bases with a lo
 - Food in a Farmer's Delight cooking pot no longer counts twice toward a hoard.
 - On Fabric, animals also find food in Farmer's Delight cooking pots and on cutting boards, and in other mods' containers that only use Fabric's own item storage.
 - Environmental's yaks eat crops, wheat and hay.
+- Loot in decorated pots is no longer decided before a player gets to it.
 
 ## 1.0.1
 

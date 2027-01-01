@@ -9,7 +9,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
@@ -43,7 +43,11 @@ public class NeoForgePlatform implements Platform {
         // ingredients from above and the finished meal from below
         Set<IItemHandler> handlers = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Direction side : new Direction[]{null, Direction.UP, Direction.DOWN}) {
-            blockEntity.getCapability(Capabilities.ITEM_HANDLER, side).ifPresent(handlers::add);
+            IItemHandler handler = blockEntity.getLevel().getCapability(Capabilities.ItemHandler.BLOCK,
+                    blockEntity.getBlockPos(), blockEntity.getBlockState(), blockEntity, side);
+            if (handler != null) {
+                handlers.add(handler);
+            }
         }
         List<FoodStore> stores = new ArrayList<>(handlers.size());
         for (IItemHandler handler : handlers) {

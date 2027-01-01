@@ -5,6 +5,8 @@ import com.mojang.authlib.GameProfile;
 import io.github.hungrywilds.HungryWilds;
 import io.github.hungrywilds.ai.HerdGoal;
 import io.github.hungrywilds.ai.HungryMob;
+import io.github.hungrywilds.world.Diet;
+import io.github.hungrywilds.world.Foods;
 import io.github.hungrywilds.world.Hoards;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
@@ -43,6 +45,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SweetBerryBushBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.DecoratedPotBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
@@ -97,6 +100,7 @@ public final class ModGameTests {
         add(tests, "hoard_brings_a_bear", 2400, helper -> withLandAround(helper, ModGameTests::hoardBringsABear));
         add(tests, "small_store_is_no_hoard", 100, ModGameTests::smallStoreIsNoHoard);
         add(tests, "unopened_loot_chest_is_left_alone", 700, ModGameTests::unopenedLootChestIsLeftAlone);
+        add(tests, "unopened_loot_pot_is_left_alone", 100, ModGameTests::unopenedLootPotIsLeftAlone);
         add(tests, "cows_come_together", 1200, helper -> comeTogether(helper, EntityType.COW));
         add(tests, "wolves_come_together", 1200, helper -> comeTogether(helper, EntityType.WOLF));
         add(tests, "stuck_cow_stops_following", 900, ModGameTests::stuckCowStopsFollowing);
@@ -411,6 +415,18 @@ public final class ModGameTests {
     // ---- Herds ----
 
     /** Looking inside would create the loot, so the chest must still have its loot table at the end. */
+    /** Looking for hoards mustn't decide what is in a pot, for example in a trial chamber, before a player breaks it. */
+    private static void unopenedLootPotIsLeftAlone(GameTestHelper helper) {
+        prepare(helper);
+        helper.setBlock(MIDDLE, Blocks.DECORATED_POT);
+        DecoratedPotBlockEntity pot = (DecoratedPotBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(MIDDLE));
+        pot.setLootTable(BuiltInLootTables.SIMPLE_DUNGEON, 1L);
+        helper.assertTrue(Foods.countFood(pot).food() == 0 && !Foods.hasFood(pot, Diet.of(EntityType.POLAR_BEAR)),
+                "It counted food in an unopened pot");
+        helper.assertTrue(pot.getLootTable() != null, "The pot's loot was decided early");
+        helper.succeed();
+    }
+
     private static void unopenedLootChestIsLeftAlone(GameTestHelper helper) {
         prepare(helper);
         helper.setBlock(MIDDLE, Blocks.CHEST);
