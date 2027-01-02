@@ -15,6 +15,8 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 
 ## How to keep your food safe
 
+<div class="spoiler">
+
 - Use iron doors. Animals can't break them.
 - Harvest crops as soon as they're ripe, because seedlings are left alone. A fence stops small animals, but large ones break wooden gates and can reach over the edge.
 - Split your food between places at least 20 blocks apart, or store it more than 8 blocks below the surface.
@@ -23,23 +25,34 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 - Pets and baby animals never raid. Pets and named animals aren't hunted.
 - Loot chests nobody has opened yet are left alone. Shulker boxes, and placed backpacks from Traveler's Backpack and Sophisticated Backpacks, can be emptied but not destroyed.
 
+</div>
+
 ## Animals
 
-It works with the vanilla polar bear, wolf, fox and farm animals, and with animals from Naturalist, Alex's Mobs, Let's Do WilderNature, Let's Do Meadow, Critters n' Crawlers, Environmental, Faunify and Wildlife. All of these mods are optional.
+<div class="spoiler">
+
+It works with the vanilla polar bear, wolf, fox and farm animals, and with animals from Naturalist, Alex's Mobs, Let's Do WilderNature, Let's Do Meadow, Critters n' Crawlers, Environmental, Faunify and Wildlife. All of these mods are optional, and which ones you can add depends on your Minecraft version.
 
 The mod doesn't add any new animals. Datapacks can add animals from other mods, or change which blocks count as food.
 
+</div>
+
 ## Installing
 
-- For Minecraft 1.20.1. Forge, NeoForge and Fabric each have their own file, so pick the one for your loader.
+- For Minecraft 1.20.1 to 26.4.1, on Forge, NeoForge and Fabric. Pick the file for your Minecraft version and your loader.
+- There is no Forge file for 1.20.5 or 1.21.2, and no NeoForge file for 1.20.3 or 1.20.5.
 - On Fabric, you also need Fabric API.
 - Only the server, or the player hosting the world, needs the mod. Friends can join without it.
 
 ## Settings
 
+<div class="spoiler">
+
 `config/hungrywilds.json5` sets how fast animals get hungry, how far they search and hunt, how long breaking in takes and how much food counts as a hoard. You can also turn off attacks on players, eating crops, breaking doors, hungry farm animals, hoards drawing animals, and herds. Restart the game after changing it.
 
-To stop all damage to blocks, use `/gamerule mobGriefing false`.
+To stop all damage to blocks, use `/gamerule mobGriefing false`. From Minecraft 1.21.11 on, it is `/gamerule mob_griefing false`.
+
+</div>
 
 ## Known limits
 
