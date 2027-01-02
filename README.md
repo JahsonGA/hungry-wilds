@@ -2,16 +2,16 @@
 
 Wild animals get hungry and come looking for food. For Minecraft 1.21.1 on Forge, NeoForge and Fabric.
 
-- **Hunger:** animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
-- **All hungry animals** eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
-- **Diets:** cows, moose, deer and other plant eaters leave meat and fish alone. Wolves and big cats eat nothing else. Bears, pigs, foxes and the rest eat both.
-- **Plant eaters** such as moose, deer, elephants and boars also graze ripe crops down to seedlings, and eat wheat and hay bales.
-- **Farm animals** get hungry too, and eat the same things as plant eaters. A name tag or a lead stops them, and so does `farmAnimalsEat` in the settings.
-- **Large animals** also break doors, gates, trapdoors and closed containers. Iron doors stop them.
-- **Hoards** of food, from about two stacks in one place, draw large animals. The more food, the more often one turns up.
-- **Herds:** animals such as bison, deer, cattle and wolves stay together. Wild herds and packs travel, and come to a hoard as a group.
-- **Predators** attack farm animals and players, and notice players carrying food from farther away.
-- **Safe:** pets, babies, and animals on a lead or with a name tag don't raid. Pets and named animals aren't hunted.
+- Hunger: animals go from full to starving in 20 minutes, and twice as fast in winter with Serene Seasons.
+- All hungry animals eat dropped food, food blocks (cakes, pies, feasts, crates, melons) and food in open containers such as baskets.
+- Diets: cows, moose, deer and other plant eaters leave meat and fish alone. Wolves and big cats eat nothing else. Bears, pigs, foxes and the rest eat both.
+- Plant eaters such as moose, deer, elephants and boars also graze ripe crops down to seedlings, and eat wheat and hay bales.
+- Farm animals get hungry too, and eat the same things as plant eaters. A name tag or a lead stops them, and so does `farmAnimalsEat` in the settings.
+- Large animals also break doors, gates, trapdoors and closed containers. Iron doors stop them.
+- Hoards of food, from about two stacks in one place, draw large animals. The more food, the more often one turns up.
+- Herds: animals such as bison, deer, cattle and wolves stay together. Wild herds and packs travel, and come to a hoard as a group.
+- Predators attack farm animals and players, and notice players carrying food from farther away.
+- Safe: pets, babies, and animals on a lead or with a name tag don't raid. Pets and named animals aren't hunted.
 
 Works with animals from Naturalist, Alex's Mobs, Let's Do Wilder Nature and Meadow, Critters n' Crawlers, Environmental, Faunify and Wildlife, as well as the vanilla polar bear, wolf, fox and farm animals. None of these mods is required, and other animals can be added with the tags below.
 
@@ -91,17 +91,17 @@ This branch is for Minecraft 1.21.1. Its files also run on 1.21. The `beta` bran
 4. Open a pull request from `beta-1.21.1` into `main` and choose **Create a merge commit**. The tests run again, and then the full release is published. With several Minecraft versions ready, merge the oldest one first: each builds on the one before it, and a version that is skipped doesn't get its release.
 5. Start the next version on `beta-1.21.1`, such as `1.2.4v1`.
 
-When a version is fully released, its betas and those of every lower version are marked **[Archived]** on GitHub, with a link to the new version. After `1.0.0`, for example, `0.1.0v6` and `1.0.0v1` are archived, but `1.0.1v1` isn't. The files stay available. CurseForge has no way to do this automatically, so archive the old betas there by hand.
+When a version is fully released, its betas and those of every lower version are marked `[Archived]` on GitHub, with a link to the new version. After `1.0.0`, for example, `0.1.0v6` and `1.0.0v1` are archived, but `1.0.1v1` isn't. The files stay available. CurseForge has no way to do this automatically, so archive the old betas there by hand.
 
-If a test fails on any loader, nothing is released. `main` never takes a beta version: with `1.2.3v4`, the **Version to release** check fails on the pull request, and so does the build on `main`. A release also stops if a file name, or the version inside a jar, is anything but `1.2.3`.
+If a test fails on any loader, nothing is released. `main` never takes a beta version: with `1.2.3v4`, the `Version to release` check fails on the pull request, and so does the build on `main`. A release also stops if a file name, or the version inside a jar, is anything but `1.2.3`.
 
 Each release page has the three jars, the changes, the issues solved and reported since the last release, and links. Add your CurseForge, Modrinth, wiki and Discord pages in `gradle.properties`.
 
-The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-1.21.1`, and a build script uses `hungrywilds:forge-1.21.1:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the **Packages** job fails, choose **Re-run failed jobs** on that run.
+The same jars also go to [GitHub Packages](https://github.com/JahsonGA/hungry-wilds/packages), for developers who build another mod against this one. GitHub lists them as `hungrywilds.forge-1.21.1`, and a build script uses `hungrywilds:forge-1.21.1:1.2.3`, with `neoforge` or `fabric` for the other loaders. GitHub asks for a token with `read:packages` to download them. If only the Packages job fails, choose **Re-run failed jobs** on that run.
 
 Each release is also uploaded to CurseForge, with its changes as the changelog. [Set it up once](curseforge/README.md#automatic-uploads); until then, that step is skipped.
 
-The **Downloads** workflow saves the total CurseForge downloads every hour, in [`downloads.csv` on the `metrics` branch](https://github.com/JahsonGA/hungry-wilds/blob/metrics/downloads.csv).
+The Downloads workflow saves the total CurseForge downloads every hour, in [`downloads.csv` on the `metrics` branch](https://github.com/JahsonGA/hungry-wilds/blob/metrics/downloads.csv).
 
 The release, CurseForge and downloads logic lives in my private dev-tools repo. The workflows here fetch it while they run.
 
