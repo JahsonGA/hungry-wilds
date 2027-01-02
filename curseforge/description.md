@@ -25,15 +25,7 @@ Leave bread in a chest by the woods and something will come for it. **Hungry Wil
 
 ## Animals
 
-It works with the vanilla polar bear, wolf, fox and farm animals, and with animals from these mods. All of them are optional:
-
-- Naturalist
-- Alex's Mobs
-- Let's Do WilderNature and Let's Do Meadow
-- Critters n' Crawlers
-- Environmental
-- Faunify
-- Wildlife
+It works with the vanilla polar bear, wolf, fox and farm animals, and with animals from Naturalist, Alex's Mobs, Let's Do WilderNature, Let's Do Meadow, Critters n' Crawlers, Environmental, Faunify and Wildlife. All of these mods are optional.
 
 The mod doesn't add any new animals. Datapacks can add animals from other mods, or change which blocks count as food.
 

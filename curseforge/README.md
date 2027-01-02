@@ -22,13 +22,13 @@ What to enter when creating the project at [authors.curseforge.com](https://auth
 
 Once this is set up, every GitHub release is uploaded here too, betas included, with its changes as the changelog.
 
-1. Create the project with the values above. Its **Project ID** is a number on the project's overview page.
+1. Create the project with the values above. Its Project ID is a number on the project's overview page.
 2. Make a token on CurseForge's [API tokens page](https://authors.curseforge.com/#/settings/api-tokens). Treat it like a password: it only goes into GitHub's secret below.
-3. On GitHub, open the repo's **Settings**, then **Secrets and variables**, then **Actions**:
-   - On the **Secrets** tab, add `CURSEFORGE_TOKEN` with the token.
-   - On the **Variables** tab, add `CURSEFORGE_PROJECT_ID` with the number.
+3. On GitHub, open the repo's **Settings > Secrets and variables > Actions**:
+   - On the Secrets tab, add `CURSEFORGE_TOKEN` with the token.
+   - On the Variables tab, add `CURSEFORGE_PROJECT_ID` with the number.
 
-To upload a release that is already out, open **Actions**, choose **CurseForge**, then **Run workflow**, and enter its tag, such as `v0.1.0`. If one file fails, use **Re-run failed jobs**. Starting the workflow again would upload the others twice.
+To upload a release that is already out, open Actions > CurseForge, choose **Run workflow**, and enter its tag, such as `v0.1.0`. If one file fails, use **Re-run failed jobs**. Starting the workflow again would upload the others twice.
 
 The linked projects are listed in `gradle.properties`.
 
